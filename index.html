@@ -762,32 +762,32 @@ let sheetRowMap = {}; // proc -> row index (1-based, including header)
 // ═══════════════════════════════════════════════════════════
 // GOOGLE SHEETS API
 // ═══════════════════════════════════════════════════════════
+// Todos os pedidos vão por POST com a password da sessão; o servidor confirma-a.
+// (Content-Type text/plain evita o pedido prévio CORS, que o Apps Script não aceita.)
+async function apiCall(action, extra = {}) {
+  const key = sessionStorage.getItem('pa_key') || '';
+  const r = await fetch(WEBAPP_URL, {
+    method: 'POST',
+    headers: {'Content-Type': 'text/plain;charset=utf-8'},
+    body: JSON.stringify(Object.assign({action, key}, extra))
+  });
+  if(!r.ok) throw new Error(`Servidor: erro ${r.status}`);
+  const data = await r.json();
+  if(data.error === 'auth') { logout(); throw new Error('Sessão terminada — volta a entrar.'); }
+  if(data.error) throw new Error(data.error);
+  return data;
+}
+
 async function sheetsGet() {
-  const url = WEBAPP_URL + '?action=getProjects';
-  const r = await fetch(url);
-  if(!r.ok) throw new Error(`Sheets GET error: ${r.status}`);
-  return r.json();
+  return apiCall('getProjects');
 }
 
 async function sheetsUpdate(range, values) {
-  const params = new URLSearchParams({
-    action: 'update',
-    range: range,
-    values: JSON.stringify(values)
-  });
-  const r = await fetch(WEBAPP_URL + '?' + params);
-  if(!r.ok) throw new Error(`Sheets PUT error: ${r.status}`);
-  return r.json();
+  return apiCall('update', {range, values});
 }
 
 async function sheetsAppend(range, values) {
-  const params = new URLSearchParams({
-    action: 'append',
-    values: JSON.stringify(values)
-  });
-  const r = await fetch(WEBAPP_URL + '?' + params);
-  if(!r.ok) throw new Error(`Sheets APPEND error: ${r.status}`);
-  return r.json();
+  return apiCall('append', {values});
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -930,38 +930,11 @@ async function loadData() {
 }
 
 // ── CARREGAR FOLHA HISTÓRICO ──
+// Vem do servidor (já sem cabeçalho e com as datas em dd/mm/aaaa): colunas A a F
 async function loadHistoricoData() {
-  const sheetId = '1-DIZoLqtc6Zq5mY60PIPif7pPc_hDdr3S9URNJtQRRo';
-  const gid = 1599591178;
-  const url = 'https://docs.google.com/spreadsheets/d/' + sheetId +
-    '/gviz/tq?gid=' + gid +
-    '&tq=' + encodeURIComponent('select A,B,C,D,E,F') +
-    '&headers=1';
-
-  const r = await fetch(url);
-  const text = await r.text();
-
-  const match = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*?)\);?\s*$/);
-  if(!match) throw new Error('Formato inesperado');
-
-  const json = JSON.parse(match[1]);
-  if(json.status === 'error') throw new Error('Erro Sheets');
-
-  const rows = json.table?.rows || [];
-  return rows.map(row => {
-    const cells = row.c || [];
-    return cells.map(cell => {
-      if(!cell || cell.v === null || cell.v === undefined) return '';
-      if(typeof cell.v === 'string' && cell.v.startsWith('Date(')) {
-        const parts = cell.v.match(/Date\((\d+),(\d+),(\d+)\)/);
-        if(parts) {
-          const d = new Date(+parts[1], +parts[2], +parts[3]);
-          return d.toLocaleDateString('pt-PT');
-        }
-      }
-      return String(cell.v).trim();
-    });
-  });
+  const data = await apiCall('getHistorico');
+  return (data.values || []).map(row =>
+    row.slice(0, 6).map(v => (v === null || v === undefined) ? '' : String(v).trim()));
 }
 
 function normalizeDropdown(val, valid, map) {
@@ -2063,34 +2036,40 @@ function checkDeepLink() {
 // ═══════════════════════════════════════════════════════════
 
 // ── LOGIN ──
-const PASS_HASH = '7c4e5f8b3a2d6e9f1c0b8a7d4e2f5c3b9a1d6e8f2c4b7a0e3d5f8c1b9a2d4e6f'; // Manchas_2023#
-async function hashStr(s) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
-  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
-}
-async function doLogin() {
-  const val = document.getElementById('loginInput').value;
-  const h = await hashStr(val);
-  // Simple check — store session
-  if(val === atob('UGxhdGFmb3JtYV8yMDI2')) {
-    sessionStorage.setItem('pa_auth','1');
-    document.getElementById('loginScreen').style.display='none';
-    document.getElementById('mainApp').style.display='grid';
-    loadData().then(checkDeepLink);
-  } else {
-    document.getElementById('loginError').classList.add('show');
-    document.getElementById('loginInput').value='';
-    document.getElementById('loginInput').focus();
-  }
-}
-// Check if already authenticated this session
-if(sessionStorage.getItem('pa_auth')==='1') {
+// A password não está no código: é confirmada pelo servidor (Propriedade do script
+// APP_PASSWORD). Fica guardada só nesta sessão do browser, para os pedidos seguintes.
+function showApp() {
   document.getElementById('loginScreen').style.display='none';
   document.getElementById('mainApp').style.display='grid';
   loadData().then(checkDeepLink);
-} else {
-  // Don't auto-load data until logged in
 }
+function logout() {
+  sessionStorage.removeItem('pa_key');
+  sessionStorage.removeItem('pa_auth');
+  document.getElementById('mainApp').style.display='none';
+  document.getElementById('loginScreen').style.display='';
+}
+async function doLogin() {
+  const input = document.getElementById('loginInput');
+  const err = document.getElementById('loginError');
+  const val = input.value;
+  if(!val) return;
+  err.classList.remove('show');
+  try {
+    sessionStorage.setItem('pa_key', val);
+    await apiCall('login');
+    showApp();
+  } catch(e) {
+    sessionStorage.removeItem('pa_key');
+    err.textContent = e.message.startsWith('Sessão') ? 'Password incorreta. Tenta novamente.' : 'Sem ligação ao servidor: ' + e.message;
+    err.classList.add('show');
+    input.value='';
+    input.focus();
+  }
+}
+// Já entrou nesta sessão do browser? (se a password deixar de ser válida, o servidor recusa e volta ao ecrã de entrada)
+sessionStorage.removeItem('pa_auth');
+if(sessionStorage.getItem('pa_key')) showApp();
 
 </script>
 </body>
