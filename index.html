@@ -1167,9 +1167,9 @@ function updateSidebar() {
       });
     }
   });
-  // Collabs with Ativo (Em curso) projects — sorted alphabetically
+  // Colaboradores com projetos "Ativo (Em curso)" ou "Ativo (Em espera)" — por ordem alfabética
   const activeColabs = {};
-  allProjects.filter(p => p.status === 'Ativo (Em curso)').forEach(p => {
+  allProjects.filter(p => p.status === 'Ativo (Em curso)' || p.status === 'Ativo (Em espera)').forEach(p => {
     if(p.colaboradores) {
       splitColabs(p.colaboradores).forEach(n => {
         activeColabs[n] = (activeColabs[n]||0)+1;
