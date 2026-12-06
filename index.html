@@ -316,6 +316,20 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Roboto
 .empty-state{padding:60px 20px;text-align:center;color:var(--text3)}
 .empty-state-icon{font-size:40px;margin-bottom:12px;opacity:.4}
 .empty-state-text{font-size:14px}
+/* ── FICHA DO PROJETO EM PÁGINA INTEIRA (06/12/2026): ocupa o quadro principal, sem escurecer a lista ── */
+.detail-panel{left:240px;width:auto;transform:none;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .15s;border-left:none;box-shadow:none;z-index:150}
+.detail-panel.open{visibility:visible;opacity:1;pointer-events:auto}
+.overlay,.overlay.open{display:none}
+.detail-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+/* formulário Novo/Editar projeto mais largo, em 3 colunas, para caber sem scroll (06/12/2026) */
+#projectModal .modal{width:min(1040px,94vw);max-height:94vh}
+#projectModal .form-grid{grid-template-columns:repeat(3,1fr)}
+/* coluna Projeto mais larga: nome em até 2 linhas e ano na 3.ª (06/12/2026) */
+.proj-table td.proj-cell{min-width:300px;max-width:380px}
+.proj-table td.proj-cell .proj-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
+/* coluna Cliente: nome em até 2 linhas (06/12/2026) */
+.proj-table td.cli-cell{min-width:200px;max-width:260px}
+.proj-table td.cli-cell .cli-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
 </style>
 </head>
 <body>
@@ -1037,11 +1051,11 @@ function rowHTML(p) {
 
   return `<tr class="fade-in">
     <td onclick="openDetail('${p.num}')" style="cursor:pointer"><span class="proj-num ${p.num.toString().startsWith('P_')?'proj-num-prov':''}">${p.num}</span></td>
-    <td onclick="openDetail('${p.num}')" style="cursor:pointer">
-      <div class="proj-name">${p.nome||'—'}</div>
+    <td class="proj-cell" onclick="openDetail('${p.num}')" style="cursor:pointer">
+      <div class="proj-name" title="${String(p.nome||'').replace(/"/g,'&quot;')}">${p.nome||'—'}</div>
       ${p.ano ? `<div class="proj-sub">${p.ano}</div>` : ''}
     </td>
-    <td style="color:var(--text2);font-size:12px">${p.cliente||'—'}</td>
+    <td class="cli-cell" style="color:var(--text2);font-size:12px"><div class="cli-name" title="${String(p.cliente||'').replace(/"/g,'&quot;')}">${p.cliente||'—'}</div></td>
     <td style="font-size:12px">${p.local||'—'}</td>
     ${eCellRaw('procUrb', `<span style="font-size:12px;color:var(--text2)">${p.procUrb||'—'}</span>`, 'procUrb')}
     ${eCellRaw('fase', `<span style="font-size:12px;color:var(--text2)">${p.fase||'—'}</span>`, 'fase')}
@@ -1293,6 +1307,9 @@ function closeDetail() {
   document.getElementById('overlay').classList.remove('open');
   selectedProc = null;
 }
+// a ficha ocupa o quadro principal: qualquer clique na barra lateral fecha-a (06/12/2026)
+(function(){ const ligar = () => { const s = document.querySelector('.sidebar'); if(s) s.addEventListener('click', closeDetail); };
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligar); else ligar(); })();
 
 function renderCommHistory(num) {
   const comms = (commsData[num]||[]).slice().reverse();
