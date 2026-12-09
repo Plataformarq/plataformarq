@@ -324,6 +324,49 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Roboto
 /* formulário Novo/Editar projeto mais largo, em 3 colunas, para caber sem scroll (06/12/2026) */
 #projectModal .modal{width:min(1040px,94vw);max-height:94vh}
 #projectModal .form-grid{grid-template-columns:repeat(3,1fr)}
+/* ── TAREFAS (09/12/2026) ── */
+.sidebar-item .si-count.si-red{background:var(--red);color:#fff}
+.tarefas-view{padding:24px;overflow-y:auto;display:none;flex:1}
+.tarefas-view.active{display:flex;flex-direction:column}
+.tk-pessoas{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.tk-pessoa{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border:1px solid var(--border);border-radius:20px;background:var(--surface);cursor:pointer;font-size:12px;color:var(--text2);transition:.12s}
+.tk-pessoa:hover{border-color:var(--border2)}
+.tk-pessoa.ativa{border-color:var(--accent);background:var(--accent-light);color:var(--text);font-weight:500}
+.tk-pessoa .avatar{width:22px;height:22px;font-size:9px}
+.tk-pessoa .tk-n{font-size:10px;color:var(--text3)}
+.tk-pessoa .tk-v{font-size:10px;background:var(--red);color:#fff;border-radius:8px;padding:0 6px}
+.tk-board{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:14px;align-items:start}
+.tk-col{background:var(--bg2);border-radius:12px;padding:10px;min-height:120px}
+.tk-col-title{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text2);padding:4px 6px 10px}
+.tk-col-title .tk-cnt{margin-left:auto;background:var(--surface);border-radius:10px;padding:1px 8px;font-size:10px;color:var(--text3)}
+.tk-col.vencidas .tk-col-title{color:var(--red)}
+.tk-col.proximas .tk-col-title{color:var(--orange)}
+.tk-col.feitas .tk-col-title{color:var(--text3)}
+.tk-card{display:flex;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px;cursor:pointer;box-shadow:var(--shadow);transition:.12s}
+.tk-card:hover{box-shadow:var(--shadow-lg)}
+.tk-card.p-Urgente{border-left:4px solid var(--red)}
+.tk-card.p-Alta{border-left:4px solid var(--orange)}
+.tk-card.feita{opacity:.55;background:var(--surface2);box-shadow:none}
+.tk-card.feita .tk-desc{text-decoration:line-through;color:var(--text3)}
+.tk-card.prazo-proj{background:var(--surface2);border-style:dashed}
+.tk-check{width:20px;height:20px;border-radius:50%;border:2px solid var(--border2);background:var(--surface);flex-shrink:0;cursor:pointer;font-size:11px;color:transparent;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.tk-check:hover{border-color:var(--green);color:var(--green)}
+.tk-card.feita .tk-check{background:var(--green);border-color:var(--green);color:#fff}
+.tk-ico{width:20px;flex-shrink:0;text-align:center;font-size:14px}
+.tk-body{flex:1;min-width:0}
+.tk-desc{font-size:13px;color:var(--text);font-weight:500;line-height:1.35;word-wrap:break-word}
+.tk-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:11px;color:var(--text3)}
+.tk-meta .avatar{width:20px;height:20px;font-size:8px}
+.tk-proj{background:var(--blue-light);color:var(--blue);border-radius:5px;padding:1px 6px;font-weight:500;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-proj:hover{text-decoration:underline}
+.tk-data.venc{color:var(--red);font-weight:600}
+.tk-data.prox{color:var(--orange);font-weight:600}
+.tk-tag{border:1px solid var(--border2);border-radius:5px;padding:0 5px}
+.tk-notas{font-size:11px;color:var(--text2);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk-vazio{font-size:12px;color:var(--text3);text-align:center;padding:18px 6px}
+#tarefaModal .modal{width:min(720px,94vw)}
+#projTarefas .tk-card{margin-bottom:6px}
+@media(max-width:1100px){.tk-board{grid-template-columns:repeat(2,minmax(220px,1fr))}}
 /* coluna Projeto mais larga: nome em até 2 linhas e ano na 3.ª (06/12/2026) */
 .proj-table td.proj-cell{min-width:300px;max-width:380px}
 .proj-table td.proj-cell .proj-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
@@ -381,6 +424,10 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Roboto
       <div class="sidebar-item" id="nav-prazos" onclick="setNav('prazos')">
         <span class="si-icon">⏰</span> Prazos a Vencer
         <span class="si-count" id="countPrazos">0</span>
+      </div>
+      <div class="sidebar-item" id="nav-tarefas" onclick="setNav('tarefas')">
+        <span class="si-icon">☑</span> Tarefas
+        <span class="si-count" id="countTarefas">—</span>
       </div>
     </div>
     <div class="sidebar-divider"></div>
@@ -482,6 +529,16 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Roboto
       </div>
       <div id="prazosGrid"></div>
     </div>
+
+    <!-- TAREFAS -->
+    <div class="tarefas-view" id="tarefasView">
+      <div class="prazos-header">
+        <div class="prazos-title">Tarefas</div>
+        <button class="btn-primary btn-sm" onclick="openTarefaModal()">＋ Nova tarefa</button>
+      </div>
+      <div class="tk-pessoas" id="tkPessoas"></div>
+      <div class="tk-board" id="tkBoard"></div>
+    </div>
   </main>
 </div>
 
@@ -499,6 +556,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Roboto
   <div class="detail-actions">
     <button class="btn-primary btn-sm" onclick="openEditModal()">✏ Editar Projeto</button>
     <button class="btn-secondary btn-sm" onclick="toggleCommForm()">＋ Comunicação</button>
+    <button class="btn-secondary btn-sm" onclick="openTarefaModal(null, selectedProc)">＋ Tarefa</button>
     <button class="btn-secondary btn-sm" onclick="printCommHistory()" title="Imprimir histórico">🖨 Imprimir</button>
     <button class="btn-secondary btn-sm" id="btnConverter" onclick="converterParaDefinitivo()" style="display:none;border-color:var(--orange);color:var(--orange)">🔄 Tornar definitivo</button>
     <button class="btn-danger btn-sm" onclick="eliminarProjeto()" title="Eliminar projeto">🗑 Eliminar</button>
@@ -507,6 +565,10 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Roboto
     <div class="detail-section">
       <div class="detail-section-title">Informação do Projeto</div>
       <div class="detail-grid" id="dFields"></div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-title">Tarefas</div>
+      <div id="projTarefas"></div>
     </div>
     <div class="detail-section" style="padding:0">
       <div style="padding:14px 24px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--text3)">Histórico de Comunicações</div>
@@ -690,6 +752,70 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Roboto
     <div class="modal-footer">
       <button class="btn-secondary" onclick="closeProjectModal()">Cancelar</button>
       <button class="btn-primary" id="modalSaveBtn" onclick="saveProject()">Guardar Projeto</button>
+    </div>
+  </div>
+</div>
+
+<!-- TAREFA MODAL (09/12/2026) -->
+<div class="modal-overlay" id="tarefaModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="tkModalTitle">Nova tarefa</div>
+      <button class="detail-close" style="position:static" onclick="closeTarefaModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-field">
+          <label class="form-label">Tarefa tipo</label>
+          <select class="form-input form-select" id="tkTipo" onchange="tkTipoMudou()"></select>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Projeto</label>
+          <input class="form-input" id="tkProjeto" list="tkProjetosList" placeholder="N.º ou nome (opcional)">
+          <datalist id="tkProjetosList"></datalist>
+        </div>
+        <div class="form-field" style="grid-column:1/-1">
+          <label class="form-label">Descrição <span class="req">*</span></label>
+          <input class="form-input" id="tkDescricao" spellcheck="true" maxlength="300" placeholder="O que há para fazer">
+        </div>
+        <div class="form-field">
+          <label class="form-label">Responsável <span class="req">*</span></label>
+          <select class="form-input form-select" id="tkResponsavel"></select>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Data limite</label>
+          <input type="date" class="form-input" id="tkData">
+        </div>
+        <div class="form-field">
+          <label class="form-label">Prioridade</label>
+          <select class="form-input form-select" id="tkPrioridade">
+            <option>Urgente</option><option>Alta</option><option selected>Normal</option><option>Baixa</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Estado</label>
+          <select class="form-input form-select" id="tkEstado">
+            <option>Por fazer</option><option>Em curso</option><option>Feita</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Pedida por</label>
+          <select class="form-input form-select" id="tkPedidaPor"></select>
+        </div>
+        <div class="form-field" id="tkCriadaWrap">
+          <label class="form-label">Criada</label>
+          <div id="tkCriada" style="font-size:12px;color:var(--text2);padding-top:8px"></div>
+        </div>
+        <div class="form-field" style="grid-column:1/-1">
+          <label class="form-label">Notas</label>
+          <textarea class="form-input form-textarea" id="tkNotas" spellcheck="true" maxlength="1000" style="min-height:60px" placeholder="Pormenores (sem valores de honorários)"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-danger" id="tkApagarBtn" onclick="apagarTarefa()" style="margin-right:auto">🗑 Apagar</button>
+      <button class="btn-secondary" onclick="closeTarefaModal()">Cancelar</button>
+      <button class="btn-primary" id="tkGuardarBtn" onclick="guardarTarefa()">Guardar</button>
     </div>
   </div>
 </div>
@@ -935,6 +1061,7 @@ async function loadData() {
     updateSidebar();
     updateKPIs();
     updateAlertBadge();
+    loadTarefas();
     setSyncing(false,'ok');
   } catch(e) {
     console.error(e);
@@ -1239,13 +1366,15 @@ function updateSidebarActive() {
 // NAVIGATION
 // ═══════════════════════════════════════════════════════════
 function setNav(v) {
-  ['projetos','dashboard','prazos'].forEach(n => {
+  ['projetos','dashboard','prazos','tarefas'].forEach(n => {
     const el = document.getElementById('nav-'+n);
     if(el) el.classList.toggle('active', n===v);
   });
   document.getElementById('tableView').style.display = v==='projetos' ? 'flex' : 'none';
   document.getElementById('dashView').classList.toggle('active', v==='dashboard');
   document.getElementById('prazosView').classList.toggle('active', v==='prazos');
+  document.getElementById('tarefasView').classList.toggle('active', v==='tarefas');
+  if(v==='tarefas') renderTarefas();
   if(v==='dashboard') updateKPIs();
   if(v==='prazos') renderPrazos(30);
 }
@@ -1294,6 +1423,7 @@ function openDetail(num) {
   </div>`).join('');
 
   renderCommHistory(num);
+  renderProjTarefas(p.num);
   document.getElementById('detailPanel').classList.add('open');
   document.getElementById('overlay').classList.add('open');
   document.getElementById('commFormWrap').classList.remove('open');
@@ -2036,6 +2166,371 @@ async function saveInlineEdit(num, field) {
   render();
   updateSidebar();
 }
+
+// ═══════════════════════════════════════════════════════════
+// TAREFAS (09/12/2026) — separador "Tarefas" da folha, pelo servidor
+// Cada pessoa vê as suas; "Todos" é a vista dos sócios. Sem login por pessoa:
+// escolher o nome é um filtro, não uma proteção. Sem dados financeiros.
+// ═══════════════════════════════════════════════════════════
+const SOCIOS = ['Paulo Borges','Pedro Leitão'];
+const PESSOAS = [...SOCIOS, ...COLABORADORES.map(c => c.name)];
+const TAREFAS_TIPO = [
+  'Registar projeto (pasta, ficha e label)',
+  'Análise de viabilidade urbanística',
+  'Preparar proposta de honorários',
+  'Levantamento / desenho do existente',
+  'Estudo prévio',
+  'Voltar ao projeto (alterações do cliente)',
+  'Projeto de licenciamento',
+  'Pedir / coordenar as especialidades',
+  'Entregar as especialidades',
+  'Preparar a entrega na câmara',
+  'Resposta à notificação da câmara',
+  'Pagamento das taxas / emissão do alvará',
+  'Projeto de execução',
+  'Pedido de autorização de utilização',
+  'Contactar o cliente',
+  'Reunião / visita ao local',
+];
+const TK_DIAS_PROXIMAS = 14;   // coluna "Próximos 14 dias"
+const TK_DIAS_FEITAS = 7;      // as feitas ficam visíveis (a cinza) durante 7 dias
+const TK_DIAS_PRAZOS_VENC = 90; // prazos de projeto vencidos há mais de 90 dias não aparecem
+const TK_STATUS_INATIVOS = ['Concluído','Suspenso','Não Aplicável'];
+
+let tarefas = [];
+let tarefasCarregadas = false;
+let tkPessoa = localStorage.getItem('pa_tk_pessoa') || 'Todos';
+let tkEditId = null;
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function tkFromRow(r) {
+  return {id:r[0], descricao:r[1], projeto:r[2], responsavel:r[3], dataLimite:r[4], prioridade:r[5]||'Normal',
+    estado:r[6]||'Por fazer', notas:r[7], pedidaPor:r[8], criadaEm:r[9], concluidaEm:r[10]};
+}
+function dmyToIso(s) { const d = parseDate(s); if(!d) return '';
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function isoToDmy(s) { if(!s) return ''; const [y,m,d] = s.split('-'); return `${d}/${m}/${y}`; }
+function hojeDmy() { const d = new Date(); return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear(); }
+
+function pessoaAvatar(nome) {
+  const c = findColab(nome);
+  const ini = c ? c.id : getInitials(nome);
+  const cls = 'avatar-' + ini.toLowerCase();
+  return `<span class="avatar ${cls}" title="${esc(nome)}">${esc(ini)}</span>`;
+}
+function pessoaCurta(nome) { const c = findColab(nome); return c && c.display ? c.display : nome; }
+
+async function loadTarefas() {
+  try {
+    const data = await apiCall('getTarefas');
+    tarefas = (data.values || []).map(tkFromRow);
+    tarefasCarregadas = true;
+  } catch(e) {
+    console.log('Tarefas não carregadas: ' + e.message);
+    tarefasCarregadas = false;
+  }
+  updateTarefasBadge();
+  if(document.getElementById('tarefasView').classList.contains('active')) renderTarefas();
+  if(selectedProc) renderProjTarefas(selectedProc);
+}
+
+function tkDaPessoa(t, pessoa) { return pessoa === 'Todos' || t.responsavel === pessoa; }
+function tkAberta(t) { return t.estado !== 'Feita'; }
+function tkFeitaRecente(t) {
+  if(t.estado !== 'Feita') return false;
+  const d = daysUntil(t.concluidaEm);
+  return d === null || d >= -TK_DIAS_FEITAS;
+}
+
+// Prazos dos projetos ativos em que a pessoa é coordenador ou colaborador
+function tkPrazosProjetos(pessoa) {
+  return allProjects.filter(p => {
+    if(TK_STATUS_INATIVOS.includes(p.status)) return false;
+    const d = daysUntil(p.prazo);
+    if(d === null || d < -TK_DIAS_PRAZOS_VENC || d > TK_DIAS_PROXIMAS) return false;
+    if(pessoa === 'Todos') return true;
+    return p.coord === pessoa || splitColabs(p.colaboradores).includes(pessoa);
+  });
+}
+
+function updateTarefasBadge() {
+  const el = document.getElementById('countTarefas');
+  if(!el) return;
+  if(!tarefasCarregadas) { el.textContent = '—'; el.classList.remove('si-red'); return; }
+  const minhas = tarefas.filter(t => tkAberta(t) && tkDaPessoa(t, tkPessoa));
+  const venc = minhas.filter(t => { const d = daysUntil(t.dataLimite); return d !== null && d < 0; }).length;
+  el.textContent = minhas.length;
+  el.classList.toggle('si-red', venc > 0);
+  el.title = venc ? `${venc} vencida(s)` : '';
+}
+
+function setTkPessoa(p) {
+  tkPessoa = p;
+  localStorage.setItem('pa_tk_pessoa', p);
+  renderTarefas();
+  updateTarefasBadge();
+}
+
+function renderTarefas() {
+  // Pessoas: Todos + sócios + colaboradores, com n.º de tarefas abertas e vencidas
+  const chips = ['Todos', ...PESSOAS].map(p => {
+    const abertas = tarefas.filter(t => tkAberta(t) && tkDaPessoa(t, p));
+    const venc = abertas.filter(t => { const d = daysUntil(t.dataLimite); return d !== null && d < 0; }).length;
+    const av = p === 'Todos' ? '<span class="avatar avatar-default">★</span>' : pessoaAvatar(p);
+    return `<div class="tk-pessoa ${tkPessoa===p?'ativa':''}" onclick="setTkPessoa('${p.replace(/'/g,"\\'")}')">
+      ${av}<span>${esc(p === 'Todos' ? 'Todos' : pessoaCurta(p))}</span>
+      <span class="tk-n">${abertas.length}</span>${venc?`<span class="tk-v" title="vencidas">${venc}</span>`:''}</div>`;
+  }).join('');
+  document.getElementById('tkPessoas').innerHTML = chips;
+
+  if(!tarefasCarregadas) {
+    document.getElementById('tkBoard').innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <div class="empty-state-icon">☑</div><div class="empty-state-text">Não foi possível carregar as tarefas.
+      <br><button class="btn-secondary btn-sm" style="margin-top:12px" onclick="loadTarefas()">Tentar outra vez</button></div></div>`;
+    return;
+  }
+
+  const mostrarResp = tkPessoa === 'Todos';
+  const cols = {vencidas:[], proximas:[], porFazer:[], feitas:[]};
+  tarefas.filter(t => tkDaPessoa(t, tkPessoa)).forEach(t => {
+    if(!tkAberta(t)) { if(tkFeitaRecente(t)) cols.feitas.push({t, d: daysUntil(t.concluidaEm)}); return; }
+    const d = daysUntil(t.dataLimite);
+    const item = {t, d};
+    if(d !== null && d < 0) cols.vencidas.push(item);
+    else if(d !== null && d <= TK_DIAS_PROXIMAS) cols.proximas.push(item);
+    else cols.porFazer.push(item);
+  });
+  tkPrazosProjetos(tkPessoa).forEach(p => {
+    const d = daysUntil(p.prazo);
+    (d < 0 ? cols.vencidas : cols.proximas).push({p, d});
+  });
+  const prioN = {Urgente:0, Alta:1, Normal:2, Baixa:3};
+  const ord = (a, b) => {
+    const da = a.d === null ? 1e9 : a.d, db = b.d === null ? 1e9 : b.d;
+    if(da !== db) return da - db;
+    return (prioN[a.t?.prioridade] ?? 2) - (prioN[b.t?.prioridade] ?? 2);
+  };
+  cols.vencidas.sort(ord); cols.proximas.sort(ord); cols.porFazer.sort(ord);
+  cols.feitas.sort((a,b) => (b.d ?? 0) - (a.d ?? 0));
+
+  const col = (cls, titulo, itens, vazio) => `<div class="tk-col ${cls}">
+    <div class="tk-col-title">${titulo}<span class="tk-cnt">${itens.length}</span></div>
+    ${itens.length ? itens.map(i => i.p ? tkPrazoCard(i.p, i.d, mostrarResp) : tkCard(i.t, mostrarResp)).join('')
+      : `<div class="tk-vazio">${vazio}</div>`}</div>`;
+
+  document.getElementById('tkBoard').innerHTML =
+    col('vencidas', '⚠ Vencidas', cols.vencidas, 'Nada vencido.') +
+    col('proximas', `⏰ Próximos ${TK_DIAS_PROXIMAS} dias`, cols.proximas, 'Nada nos próximos dias.') +
+    col('porfazer', '☐ Por fazer', cols.porFazer, 'Sem outras tarefas.') +
+    col('feitas', `✓ Feitas (últimos ${TK_DIAS_FEITAS} dias)`, cols.feitas, '—');
+}
+
+function tkDataHTML(t) {
+  if(t.estado === 'Feita') return t.concluidaEm ? `<span>feita a ${esc(t.concluidaEm)}</span>` : '';
+  const d = daysUntil(t.dataLimite);
+  if(d === null) return '';
+  const txt = d < 0 ? `venceu há ${-d} dia${d===-1?'':'s'}` : d === 0 ? 'vence hoje' : d === 1 ? 'amanhã' : `${esc(t.dataLimite)} · ${d} dias`;
+  return `<span class="tk-data ${d<0?'venc':d<=7?'prox':''}" title="${esc(t.dataLimite)}">${txt}</span>`;
+}
+function tkProjHTML(num) {
+  if(!num) return '';
+  const p = allProjects.find(x => String(x.num) === String(num));
+  const nome = p ? `${p.num} · ${p.nome}` : String(num);
+  return `<span class="tk-proj" title="Abrir a ficha do projeto" onclick="event.stopPropagation();openDetail('${esc(num)}')">${esc(nome)}</span>`;
+}
+function tkCard(t, mostrarResp) {
+  const feita = t.estado === 'Feita';
+  return `<div class="tk-card p-${esc(t.prioridade)} ${feita?'feita':''}" onclick="openTarefaModal('${esc(t.id)}')">
+    <button class="tk-check" title="${feita?'Voltar a abrir':'Marcar como feita'}" onclick="event.stopPropagation();toggleTarefaFeita('${esc(t.id)}')">✓</button>
+    <div class="tk-body">
+      <div class="tk-desc">${esc(t.descricao)}</div>
+      <div class="tk-meta">
+        ${tkProjHTML(t.projeto)}
+        ${tkDataHTML(t)}
+        ${t.estado==='Em curso'?'<span class="tk-tag">em curso</span>':''}
+        ${t.prioridade!=='Normal'?prioTag(t.prioridade):''}
+        ${mostrarResp?pessoaAvatar(t.responsavel):''}
+      </div>
+      ${t.notas?`<div class="tk-notas" title="${esc(t.notas)}">${esc(t.notas)}</div>`:''}
+    </div></div>`;
+}
+function tkPrazoCard(p, d, mostrarResp) {
+  const txt = d < 0 ? `venceu há ${-d} dia${d===-1?'':'s'}` : d === 0 ? 'vence hoje' : `${esc(p.prazo)} · ${d} dias`;
+  return `<div class="tk-card prazo-proj" onclick="openDetail('${esc(p.num)}')" title="Prazo do projeto (abre a ficha)">
+    <div class="tk-ico">⏰</div>
+    <div class="tk-body">
+      <div class="tk-desc">Prazo do projeto${p.entidade && p.entidade!=='Não Aplicável' ? ' · '+esc(p.entidade) : ''}</div>
+      <div class="tk-meta">
+        <span class="tk-proj">${esc(p.num)} · ${esc(p.nome)}</span>
+        <span class="tk-data ${d<0?'venc':d<=7?'prox':''}">${txt}</span>
+        ${mostrarResp && p.coord ? pessoaAvatar(p.coord) : ''}
+      </div>
+      ${p.info?`<div class="tk-notas" title="${esc(p.info)}">${esc(p.info)}</div>`:''}
+    </div></div>`;
+}
+
+// Tarefas na ficha do projeto
+function renderProjTarefas(num) {
+  const el = document.getElementById('projTarefas');
+  if(!el) return;
+  if(!tarefasCarregadas) { el.innerHTML = '<div style="color:var(--text3);font-size:12px">Tarefas não carregadas.</div>'; return; }
+  const lista = tarefas.filter(t => String(t.projeto) === String(num) && (tkAberta(t) || tkFeitaRecente(t)))
+    .sort((a,b) => (tkAberta(a)?0:1) - (tkAberta(b)?0:1) || ((daysUntil(a.dataLimite) ?? 1e9) - (daysUntil(b.dataLimite) ?? 1e9)));
+  el.innerHTML = (lista.length ? lista.map(t => tkCard(t, true)).join('')
+      : '<div style="color:var(--text3);font-size:12px;margin-bottom:8px">Sem tarefas abertas.</div>') +
+    `<div class="add-comm-btn" style="margin:4px 0 0;padding:6px 0" onclick="openTarefaModal(null, selectedProc)">＋ Nova tarefa deste projeto</div>`;
+}
+
+// ── Janela da tarefa ──
+function tkProjLabel(num) {
+  const p = allProjects.find(x => String(x.num) === String(num));
+  return p ? `${p.num} — ${p.nome}` : String(num || '');
+}
+function tkProjDoTexto(txt) {
+  txt = String(txt || '').trim();
+  if(!txt) return {num: ''};
+  const chave = txt.split(' — ')[0].trim();
+  let p = allProjects.find(x => String(x.num) === chave);
+  if(!p) {
+    const q = txt.toLowerCase();
+    const achados = allProjects.filter(x => `${x.num} ${x.nome}`.toLowerCase().includes(q));
+    if(achados.length === 1) p = achados[0];
+  }
+  return p ? {num: String(p.num)} : {erro: true};
+}
+function tkPreencherSelects() {
+  document.getElementById('tkTipo').innerHTML = '<option value="">— escolher (ou escrever abaixo) —</option>' +
+    TAREFAS_TIPO.map(t => `<option>${esc(t)}</option>`).join('');
+  const opts = PESSOAS.map(p => `<option>${esc(p)}</option>`).join('');
+  document.getElementById('tkResponsavel').innerHTML = '<option value="">— escolher —</option>' + opts;
+  document.getElementById('tkPedidaPor').innerHTML = '<option value="">—</option>' + opts;
+  document.getElementById('tkProjetosList').innerHTML = allProjects
+    .filter(p => !TK_STATUS_INATIVOS.includes(p.status))
+    .map(p => `<option value="${esc(p.num)} — ${esc(p.nome)}"></option>`).join('');
+}
+let tkTipoAnterior = '';
+function tkTipoMudou() {
+  const tipo = document.getElementById('tkTipo').value;
+  const desc = document.getElementById('tkDescricao');
+  if(tipo && (!desc.value.trim() || desc.value === tkTipoAnterior)) desc.value = tipo;
+  tkTipoAnterior = tipo;
+  desc.focus();
+}
+
+function openTarefaModal(id, projNum) {
+  if(!tarefasCarregadas) { showToast('As tarefas ainda não foram carregadas.', 'error'); loadTarefas(); return; }
+  tkPreencherSelects();
+  const t = id ? tarefas.find(x => x.id === id) : null;
+  tkEditId = t ? t.id : null;
+  tkTipoAnterior = '';
+  document.getElementById('tkModalTitle').textContent = t ? 'Editar tarefa' : 'Nova tarefa';
+  document.getElementById('tkTipo').value = '';
+  document.getElementById('tkDescricao').value = t ? t.descricao : '';
+  document.getElementById('tkProjeto').value = t ? (t.projeto ? tkProjLabel(t.projeto) : '') : (projNum ? tkProjLabel(projNum) : '');
+  const respPadrao = tkPessoa !== 'Todos' ? tkPessoa : '';
+  document.getElementById('tkResponsavel').value = t ? t.responsavel : respPadrao;
+  if(t && t.responsavel && !PESSOAS.includes(t.responsavel))   // nome antigo que já não está na lista
+    document.getElementById('tkResponsavel').insertAdjacentHTML('beforeend', `<option>${esc(t.responsavel)}</option>`), document.getElementById('tkResponsavel').value = t.responsavel;
+  document.getElementById('tkData').value = t ? dmyToIso(t.dataLimite) : '';
+  document.getElementById('tkPrioridade').value = t ? t.prioridade : 'Normal';
+  document.getElementById('tkEstado').value = t ? t.estado : 'Por fazer';
+  document.getElementById('tkPedidaPor').value = t ? (t.pedidaPor || '') : (localStorage.getItem('pa_tk_eu') || '');
+  document.getElementById('tkPedidaPor').disabled = !!t;
+  document.getElementById('tkNotas').value = t ? (t.notas || '') : '';
+  document.getElementById('tkCriadaWrap').style.display = t ? '' : 'none';
+  document.getElementById('tkCriada').textContent = t ? `${t.criadaEm || '—'}${t.concluidaEm ? ' · feita a ' + t.concluidaEm : ''}` : '';
+  document.getElementById('tkApagarBtn').style.display = t ? '' : 'none';
+  document.getElementById('tarefaModal').classList.add('open');
+  setTimeout(() => document.getElementById(t ? 'tkDescricao' : 'tkTipo').focus(), 50);
+}
+function closeTarefaModal() {
+  document.getElementById('tarefaModal').classList.remove('open');
+  tkEditId = null;
+}
+
+function tkAtualizarLocal(row) {
+  const nova = tkFromRow(row);
+  const i = tarefas.findIndex(x => x.id === nova.id);
+  if(i >= 0) tarefas[i] = nova; else tarefas.push(nova);
+  tkDepoisDeMudar();
+}
+function tkDepoisDeMudar() {
+  updateTarefasBadge();
+  if(document.getElementById('tarefasView').classList.contains('active')) renderTarefas();
+  if(selectedProc) renderProjTarefas(selectedProc);
+}
+
+async function guardarTarefa() {
+  const descricao = document.getElementById('tkDescricao').value.trim();
+  const responsavel = document.getElementById('tkResponsavel').value;
+  const proj = tkProjDoTexto(document.getElementById('tkProjeto').value);
+  if(!descricao) { showToast('Falta a descrição da tarefa.', 'error'); return; }
+  if(!responsavel) { showToast('Escolhe o responsável.', 'error'); return; }
+  if(proj.erro) { showToast('Projeto não encontrado: escolhe-o da lista ou deixa em branco.', 'error'); return; }
+  const antiga = tkEditId ? tarefas.find(x => x.id === tkEditId) : null;
+  const tarefa = {
+    id: tkEditId || '', descricao, projeto: proj.num, responsavel,
+    dataLimite: isoToDmy(document.getElementById('tkData').value),
+    prioridade: document.getElementById('tkPrioridade').value,
+    estado: document.getElementById('tkEstado').value,
+    notas: document.getElementById('tkNotas').value.trim(),
+    pedidaPor: antiga ? antiga.pedidaPor : document.getElementById('tkPedidaPor').value,
+  };
+  if(!antiga && tarefa.pedidaPor) localStorage.setItem('pa_tk_eu', tarefa.pedidaPor);
+  const btn = document.getElementById('tkGuardarBtn');
+  btn.disabled = true; setSyncing(true);
+  try {
+    const r = await apiCall('saveTarefa', {tarefa});
+    tkAtualizarLocal(r.tarefa);
+    closeTarefaModal();
+    setSyncing(false, 'ok');
+    showToast(antiga ? 'Tarefa atualizada.' : 'Tarefa criada.', 'success');
+  } catch(e) {
+    setSyncing(false, 'error');
+    showToast('Erro ao guardar: ' + e.message, 'error');
+  } finally { btn.disabled = false; }
+}
+
+async function toggleTarefaFeita(id) {
+  const t = tarefas.find(x => x.id === id);
+  if(!t) return;
+  const tarefa = Object.assign({}, t, {estado: t.estado === 'Feita' ? 'Por fazer' : 'Feita'});
+  setSyncing(true);
+  try {
+    const r = await apiCall('saveTarefa', {tarefa});
+    tkAtualizarLocal(r.tarefa);
+    setSyncing(false, 'ok');
+    showToast(tarefa.estado === 'Feita' ? 'Tarefa feita ✓' : 'Tarefa aberta outra vez.', 'success');
+  } catch(e) {
+    setSyncing(false, 'error');
+    showToast('Erro: ' + e.message, 'error');
+  }
+}
+
+async function apagarTarefa() {
+  if(!tkEditId) return;
+  const t = tarefas.find(x => x.id === tkEditId);
+  if(!confirm(`Apagar a tarefa "${t ? t.descricao : ''}"?\n\nPara a dar por concluída, use antes o ✓ (fica 7 dias a cinza).`)) return;
+  setSyncing(true);
+  try {
+    await apiCall('deleteTarefa', {id: tkEditId});
+    tarefas = tarefas.filter(x => x.id !== tkEditId);
+    closeTarefaModal();
+    tkDepoisDeMudar();
+    setSyncing(false, 'ok');
+    showToast('Tarefa apagada.', 'success');
+  } catch(e) {
+    setSyncing(false, 'error');
+    showToast('Erro ao apagar: ' + e.message, 'error');
+  }
+}
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && document.getElementById('tarefaModal').classList.contains('open')) {
+    e.stopPropagation(); closeTarefaModal();
+  }
+}, true);
 
 // ═══════════════════════════════════════════════════════════
 // DEEP LINK — open project from URL hash
