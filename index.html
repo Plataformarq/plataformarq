@@ -352,6 +352,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Roboto
 .tk-col.proj-espera .tk-col-title{color:var(--blue)}
 .tk-card.proj .tk-desc .tk-proj{font-size:12px;white-space:normal}
 .tk-cli{font-size:12px;font-weight:400;color:var(--text2)}
+.tk-meta .tk-cli{font-size:11px}
 .tk-card{display:flex;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px;cursor:pointer;box-shadow:var(--shadow);transition:.12s}
 .tk-card:hover{box-shadow:var(--shadow-lg)}
 .tk-card.p-Urgente{border-left:4px solid var(--red)}
@@ -2426,6 +2427,12 @@ function tkDataHTML(t) {
   const txt = d < 0 ? `venceu há ${-d} dia${d===-1?'':'s'}` : d === 0 ? 'vence hoje' : d === 1 ? 'amanhã' : `${esc(t.dataLimite)} · ${d} dias`;
   return `<span class="tk-data ${d<0?'venc':d<=7?'prox':''}" title="${esc(t.dataLimite)}">${txt}</span>`;
 }
+// Nome do cliente a seguir ao link azul do projeto (10/12/2026)
+function tkCliHTML(num) {
+  if(!num) return '';
+  const p = allProjects.find(x => String(x.num) === String(num));
+  return p && p.cliente ? `<span class="tk-cli">${esc(p.cliente)}</span>` : '';
+}
 function tkProjHTML(num) {
   if(!num) return '';
   const p = allProjects.find(x => String(x.num) === String(num));
@@ -2457,7 +2464,7 @@ function tkCard(t, mostrarResp) {
     <div class="tk-body">
       <div class="tk-desc">${esc(t.descricao)}</div>
       <div class="tk-meta">
-        ${tkProjHTML(t.projeto)}
+        ${tkProjHTML(t.projeto)}${tkCliHTML(t.projeto)}
         ${tkDataHTML(t)}
         ${t.estado==='Em curso'?'<span class="tk-tag">em curso</span>':''}
         ${t.prioridade!=='Normal'?prioTag(t.prioridade):''}
