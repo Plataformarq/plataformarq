@@ -363,6 +363,17 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Roboto
 .tk-data.prox{color:var(--orange);font-weight:600}
 .tk-tag{border:1px solid var(--border2);border-radius:5px;padding:0 5px}
 .tk-notas{font-size:11px;color:var(--text2);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk-card{position:relative}
+.tk-seta{position:absolute;top:8px;right:8px;font-size:11px;color:var(--text3);transition:transform .15s}
+.tk-card .tk-desc{padding-right:14px}
+.tk-card.aberta{box-shadow:var(--shadow-lg);border-color:var(--border2)}
+.tk-card.aberta .tk-seta{transform:rotate(180deg)}
+.tk-card.aberta .tk-notas{white-space:pre-wrap;overflow:visible;text-overflow:clip;word-wrap:break-word}
+.tk-mais{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:11px;color:var(--text2);cursor:default}
+.tk-mais div{margin-bottom:3px}
+.tk-mais b{color:var(--text3);font-weight:600}
+.tk-mais .btn-secondary{margin-top:6px;padding:4px 10px;font-size:11px}
+.tk-proj.link{cursor:pointer}
 .tk-vazio{font-size:12px;color:var(--text3);text-align:center;padding:18px 6px}
 #tarefaModal .modal{width:min(720px,94vw)}
 #projTarefas .tk-card{margin-bottom:6px}
@@ -2338,11 +2349,26 @@ function tkProjHTML(num) {
   if(!num) return '';
   const p = allProjects.find(x => String(x.num) === String(num));
   const nome = p ? `${p.num} · ${p.nome}` : String(num);
-  return `<span class="tk-proj" title="Abrir a ficha do projeto" onclick="event.stopPropagation();openDetail('${esc(num)}')">${esc(nome)}</span>`;
+  return `<span class="tk-proj link" title="Abrir a ficha do projeto" onclick="event.stopPropagation();openDetail('${esc(num)}')">${esc(nome)}</span>`;
+}
+// Cartões que aumentam (10/12/2026): clicar no cartão mostra o texto todo;
+// só o link azul abre a ficha; a edição passa para o botão "✎ Editar".
+const tkAbertos = new Set();
+function tkToggle(chave, el) {
+  if(tkAbertos.has(chave)) tkAbertos.delete(chave); else tkAbertos.add(chave);
+  // redesenha só este cartão (mantém a posição do quadro)
+  const novo = document.createElement('div');
+  novo.innerHTML = chave.startsWith('p:')
+    ? tkPrazoCard(allProjects.find(x => 'p:' + x.num === chave), +el.dataset.d, el.dataset.resp === '1')
+    : tkCard(tarefas.find(x => 't:' + x.id === chave), el.dataset.resp === '1');
+  el.replaceWith(novo.firstElementChild);
 }
 function tkCard(t, mostrarResp) {
   const feita = t.estado === 'Feita';
-  return `<div class="tk-card p-${esc(t.prioridade)} ${feita?'feita':''}" onclick="openTarefaModal('${esc(t.id)}')">
+  const aberta = tkAbertos.has('t:' + t.id);
+  return `<div class="tk-card p-${esc(t.prioridade)} ${feita?'feita':''} ${aberta?'aberta':''}" data-resp="${mostrarResp?1:0}"
+      onclick="tkToggle('t:${esc(t.id)}', this)" title="${aberta?'Clique para encolher':'Clique para ver tudo'}">
+    <span class="tk-seta">▾</span>
     <button class="tk-check" title="${feita?'Voltar a abrir':'Marcar como feita'}" onclick="event.stopPropagation();toggleTarefaFeita('${esc(t.id)}')">✓</button>
     <div class="tk-body">
       <div class="tk-desc">${esc(t.descricao)}</div>
@@ -2353,21 +2379,45 @@ function tkCard(t, mostrarResp) {
         ${t.prioridade!=='Normal'?prioTag(t.prioridade):''}
         ${mostrarResp?pessoaAvatar(t.responsavel):''}
       </div>
-      ${t.notas?`<div class="tk-notas" title="${esc(t.notas)}">${esc(t.notas)}</div>`:''}
+      ${t.notas?`<div class="tk-notas">${esc(t.notas)}</div>`:''}
+      ${aberta ? `<div class="tk-mais" onclick="event.stopPropagation()">
+        <div><b>Responsável:</b> ${esc(t.responsavel)}</div>
+        ${t.dataLimite?`<div><b>Data limite:</b> ${esc(t.dataLimite)}</div>`:''}
+        <div><b>Estado:</b> ${esc(t.estado)} · <b>Prioridade:</b> ${esc(t.prioridade)}</div>
+        <div><b>Pedida por:</b> ${esc(t.pedidaPor||'—')} · <b>criada a</b> ${esc(t.criadaEm||'—')}${t.concluidaEm?` · <b>feita a</b> ${esc(t.concluidaEm)}`:''}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <button class="btn-secondary btn-sm" onclick="openTarefaModal('${esc(t.id)}')">✎ Editar</button>
+          <button class="btn-secondary btn-sm" onclick="toggleTarefaFeita('${esc(t.id)}')">${feita?'↺ Voltar a abrir':'✓ Marcar como feita'}</button>
+          ${t.projeto?`<button class="btn-secondary btn-sm" onclick="openDetail('${esc(t.projeto)}')">📂 Abrir ficha</button>`:''}
+        </div>
+      </div>` : ''}
     </div></div>`;
 }
 function tkPrazoCard(p, d, mostrarResp) {
   const txt = d < 0 ? `venceu há ${-d} dia${d===-1?'':'s'}` : d === 0 ? 'vence hoje' : `${esc(p.prazo)} · ${d} dias`;
-  return `<div class="tk-card prazo-proj" onclick="openDetail('${esc(p.num)}')" title="Prazo do projeto (abre a ficha)">
+  const aberta = tkAbertos.has('p:' + p.num);
+  return `<div class="tk-card prazo-proj ${aberta?'aberta':''}" data-d="${d}" data-resp="${mostrarResp?1:0}"
+      onclick="tkToggle('p:${esc(p.num)}', this)" title="${aberta?'Clique para encolher':'Clique para ver tudo'}">
+    <span class="tk-seta">▾</span>
     <div class="tk-ico">⏰</div>
     <div class="tk-body">
       <div class="tk-desc">Prazo do projeto${p.entidade && p.entidade!=='Não Aplicável' ? ' · '+esc(p.entidade) : ''}</div>
       <div class="tk-meta">
-        <span class="tk-proj">${esc(p.num)} · ${esc(p.nome)}</span>
+        ${tkProjHTML(p.num)}
         <span class="tk-data ${d<0?'venc':d<=7?'prox':''}">${txt}</span>
         ${mostrarResp && p.coord ? pessoaAvatar(p.coord) : ''}
       </div>
-      ${p.info?`<div class="tk-notas" title="${esc(p.info)}">${esc(p.info)}</div>`:''}
+      ${p.info?`<div class="tk-notas">${esc(p.info)}</div>`:''}
+      ${aberta ? `<div class="tk-mais" onclick="event.stopPropagation()">
+        <div><b>Prazo:</b> ${esc(p.prazo)}</div>
+        ${p.dataComm?`<div><b>Última comunicação:</b> ${esc(p.dataComm)}${p.comunicante?' · '+esc(p.comunicante):''}</div>`:''}
+        <div><b>Fase:</b> ${esc(p.fase||'—')} · <b>Status:</b> ${esc(p.status||'—')}</div>
+        <div><b>Coordenador:</b> ${esc(p.coord||'—')}${p.colaboradores?' · <b>Colaboradores:</b> '+esc(p.colaboradores):''}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <button class="btn-secondary btn-sm" onclick="openDetail('${esc(p.num)}')">📂 Abrir ficha</button>
+          <button class="btn-secondary btn-sm" onclick="openTarefaModal(null, '${esc(p.num)}')">＋ Tarefa</button>
+        </div>
+      </div>` : ''}
     </div></div>`;
 }
 
