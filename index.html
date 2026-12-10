@@ -353,6 +353,8 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Roboto
 .tk-card.proj .tk-desc .tk-proj{font-size:12px;white-space:normal}
 .tk-cli{font-size:12px;font-weight:400;color:var(--text2)}
 .tk-meta .tk-cli{font-size:11px}
+.tk-card.proj.por-iniciar{background:var(--orange-light);border-color:#efd3a6;border-left:4px solid var(--orange)}
+.tk-sem-colab{border-color:var(--orange)!important;color:var(--orange);font-weight:600}
 .tk-card{display:flex;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px;cursor:pointer;box-shadow:var(--shadow);transition:.12s}
 .tk-card:hover{box-shadow:var(--shadow-lg)}
 .tk-card.p-Urgente{border-left:4px solid var(--red)}
@@ -2198,7 +2200,6 @@ const SOCIOS = ['Paulo Borges','Pedro Leitão'];
 const PESSOAS = [...SOCIOS, ...COLABORADORES.map(c => c.name)];
 const TAREFAS_TIPO = [
   'Registar projeto (pasta, ficha e label)',
-  'Atribuir projeto',
   'Análise de viabilidade urbanística',
   'Preparar proposta de honorários',
   'Levantamento / desenho do existente',
@@ -2393,12 +2394,15 @@ function tkProjCard(p, mostrarResp) {
   const prazo = d === null ? '' : `<span class="tk-data ${d<0?'venc':d<=7?'prox':''}" title="Prazo do projeto">⏰ ${
     d < 0 ? `venceu há ${-d} dia${d===-1?'':'s'}` : d === 0 ? 'vence hoje' : esc(p.prazo)}</span>`;
   const pessoas = mostrarResp ? [p.coord, ...splitColabs(p.colaboradores)].filter((n,i,a) => n && a.indexOf(n) === i) : [];
-  return `<div class="tk-card proj ${aberta?'aberta':''}" data-resp="${mostrarResp?1:0}"
+  // 10/12/2026: em espera e sem colaborador = à espera de iniciar (cartão destacado)
+  const porIniciar = p.status === 'Ativo (Em espera)' && splitColabs(p.colaboradores).length === 0;
+  return `<div class="tk-card proj ${porIniciar?'por-iniciar':''} ${aberta?'aberta':''}" data-resp="${mostrarResp?1:0}"
       onclick="tkToggle('${esc(chave)}', this)" title="${aberta?'Clique para encolher':'Clique para ver tudo'}">
     <span class="tk-seta">▾</span>
     <div class="tk-body">
       <div class="tk-desc">${tkProjHTML(p.num)}${p.cliente ? ` <span class="tk-cli">${esc(p.cliente)}</span>` : ''}</div>
       <div class="tk-meta">
+        ${porIniciar ? '<span class="tk-tag tk-sem-colab">sem colaborador</span>' : ''}
         <span>${esc(p.fase && p.fase !== 'Não Aplicável' ? p.fase : '—')}</span>
         ${prazo}
         ${abertas.length ? `<span class="tk-tag" ${venc?'style="border-color:var(--red);color:var(--red)"':''}>${abertas.length} tarefa${abertas.length===1?'':'s'}${venc?` · ${venc} vencida${venc===1?'':'s'}`:''}</span>` : ''}
