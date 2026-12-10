@@ -349,6 +349,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Roboto
 .tk-col.proj-curso .tk-col-title{color:var(--green)}
 .tk-col.proj-espera .tk-col-title{color:var(--blue)}
 .tk-card.proj .tk-desc .tk-proj{font-size:12px;white-space:normal}
+.tk-cli{font-size:12px;font-weight:400;color:var(--text2)}
 .tk-card{display:flex;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px;cursor:pointer;box-shadow:var(--shadow);transition:.12s}
 .tk-card:hover{box-shadow:var(--shadow-lg)}
 .tk-card.p-Urgente{border-left:4px solid var(--red)}
@@ -2383,7 +2384,7 @@ function tkProjCard(p, mostrarResp) {
       onclick="tkToggle('${esc(chave)}', this)" title="${aberta?'Clique para encolher':'Clique para ver tudo'}">
     <span class="tk-seta">▾</span>
     <div class="tk-body">
-      <div class="tk-desc">${tkProjHTML(p.num)}</div>
+      <div class="tk-desc">${tkProjHTML(p.num)}${p.cliente ? ` <span class="tk-cli">${esc(p.cliente)}</span>` : ''}</div>
       <div class="tk-meta">
         <span>${esc(p.fase && p.fase !== 'Não Aplicável' ? p.fase : '—')}</span>
         ${prazo}
