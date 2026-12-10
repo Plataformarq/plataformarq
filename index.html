@@ -326,14 +326,15 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Roboto
 #projectModal .form-grid{grid-template-columns:repeat(3,1fr)}
 /* ── TAREFAS (09/12/2026) ── */
 .sidebar-item .si-count.si-red{background:var(--red);color:#fff}
-.tarefas-view{padding:24px;overflow-y:auto;display:none;flex:1}
+.tarefas-view{padding:24px 16px;overflow-y:auto;display:none;flex:1}
 .tarefas-view.active{display:flex;flex-direction:column}
-.tk-pessoas{display:flex;flex-wrap:nowrap;flex-shrink:0;gap:3px;margin-bottom:16px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.tk-pessoas{display:flex;flex-wrap:nowrap;flex-shrink:0;gap:2px;margin-bottom:16px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
 .tk-board{flex-shrink:0}
-.tk-pessoa{flex-shrink:0;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;padding:2px 6px 2px 2px;font-size:11.5px!important;border:1px solid var(--border);border-radius:20px;background:var(--surface);cursor:pointer;font-size:12px;color:var(--text2);transition:.12s}
+.tk-pessoa{flex:1 1 0;min-width:max-content;white-space:nowrap;display:flex;align-items:center;gap:3px;padding:3px 6px 3px 3px;font-size:11.5px!important;border:1px solid var(--border);border-radius:20px;background:var(--surface);cursor:pointer;font-size:12px;color:var(--text2);transition:.12s}
 .tk-pessoa:hover{border-color:var(--border2)}
 .tk-pessoa.ativa{border-color:var(--accent);background:var(--accent-light);color:var(--text);font-weight:500}
-.tk-pessoa .avatar{width:20px;height:20px;font-size:8px}
+.tk-pessoa .avatar{width:22px;height:22px;font-size:9px}
+.tk-pessoa .tk-nome{flex:1;text-align:center}
 .tk-pessoa .tk-n{font-size:10px;color:var(--text3)}
 .tk-pessoa .tk-v{font-size:10px;background:var(--red);color:#fff;border-radius:8px;padding:0 6px}
 .tk-board{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:14px;align-items:start}
@@ -2311,7 +2312,7 @@ function renderTarefas() {
     const venc = abertas.filter(t => { const d = daysUntil(t.dataLimite); return d !== null && d < 0; }).length;
     const av = p === 'Todos' ? '<span class="avatar avatar-default">★</span>' : pessoaAvatar(p);
     return `<div class="tk-pessoa ${tkPessoa===p?'ativa':''}" onclick="setTkPessoa('${p.replace(/'/g,"\\'")}')">
-      ${av}<span title="${esc(p)}">${esc(p === 'Todos' ? 'Todos' : pessoaCurta(p))}</span>
+      ${av}<span class="tk-nome" title="${esc(p)}">${esc(p === 'Todos' ? 'Todos' : pessoaCurta(p))}</span>
       ${abertas.length?`<span class="tk-n">${abertas.length}</span>`:''}${venc?`<span class="tk-v" title="vencidas">${venc}</span>`:''}</div>`;
   }).join('');
   document.getElementById('tkPessoas').innerHTML = chips;
