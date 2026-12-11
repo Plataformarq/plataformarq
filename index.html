@@ -2455,11 +2455,12 @@ function renderTarefas() {
     </div></div>`;
   };
 
+  // 11/12/2026: "Por fazer + Feitas" passa para a 1.ª coluna e "Vencidas + Próximos" para a 2.ª (pedido do Paulo Borges)
   document.getElementById('tkBoard').innerHTML =
-    `<div class="tk-col">${sec('vencidas', '⚠ Vencidas', cols.vencidas, 'Nada vencido.')}
-      ${sec('proximas', `⏰ Próximos ${TK_DIAS_PROXIMAS} dias`, cols.proximas, 'Nada nos próximos dias.')}</div>` +
     `<div class="tk-col">${sec('porfazer', '☐ Por fazer', cols.porFazer, 'Sem outras tarefas.')}
       ${sec('feitas', `✓ Feitas (últimos ${TK_DIAS_FEITAS} dias)`, cols.feitas, '—')}</div>` +
+    `<div class="tk-col">${sec('vencidas', '⚠ Vencidas', cols.vencidas, 'Nada vencido.')}
+      ${sec('proximas', `⏰ Próximos ${TK_DIAS_PROXIMAS} dias`, cols.proximas, 'Nada nos próximos dias.')}</div>` +
     colProj('proj-curso', '▶ Projetos em curso', 'Ativo (Em curso)') +
     colProj('proj-espera', '⏸ Projetos em espera', 'Ativo (Em espera)');
 }
