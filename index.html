@@ -1561,7 +1561,7 @@ function openDetail(num) {
 
 // ═══════════════════════════════════════════════════════════
 // HORAS POR COLABORADOR (18/12/2026) — separador "Horas" da folha, enviado
-// todas as sextas pela rotina das horas (Administrativo\...\Controlo de horas).
+// todas as segundas pela rotina das horas (Administrativo\...\Controlo de horas).
 // São as horas ATRIBUÍDAS (LogWork corrigido, com as horas em falta repartidas).
 // SÓ HORAS: nunca custos, custo-hora ou valores (o repositório é público).
 // ═══════════════════════════════════════════════════════════
@@ -1600,7 +1600,7 @@ function renderProjHoras(num) {
   const k = String(num).padStart(3, '0');
   const linhas = /^\d{3}$/.test(k) ? (horasPorProj[k] || []).slice().sort((a, b) => b.horas - a.horas) : [];
   const ate = horasInfo.lwFim ? ` até ${esc(horasInfo.lwFim)}` : '';
-  const nota = `<div class="horas-nota">Horas atribuídas (registo do LogWork corrigido${ate}; atualizado às sextas-feiras). Os sócios não registam horas.</div>`;
+  const nota = `<div class="horas-nota">Horas atribuídas (registo do LogWork corrigido${ate}; atualizado às segundas-feiras). Os sócios não registam horas.</div>`;
   if(!linhas.length) { el.innerHTML = cab('<span class="horas-total">0 h</span>') + '<div class="horas-nota">Sem horas registadas neste projeto.</div>' + nota; return; }
   const total = linhas.reduce((s, l) => s + l.horas, 0);
   const max = linhas[0].horas || 1;
