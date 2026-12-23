@@ -603,6 +603,15 @@ body{-webkit-font-smoothing:antialiased}
 @media(min-width:821px){.prazo-card{grid-template-columns:70px 1fr auto}}
 /* telemóvel: alvos de toque com o tamanho de antes */
 @media(max-width:820px){.sidebar-item{padding:12px 10px;font-size:14px}.main-toolbar{padding:14px 14px 10px;flex-wrap:wrap}.view-tab{padding:9px 2px}.tk-check{width:28px;height:28px}.tk-card .tk-desc,.tk-desc .tk-proj{font-size:14px!important}.detail-header{padding:14px 56px 12px 16px}.tk-pessoa .avatar{width:26px;height:26px}.tk-pessoas{margin-bottom:14px}}
+/* Pedidos do correio e prazos cumpridos (23/12/2026) */
+.tk-propostas{margin-bottom:22px}.tk-propostas:empty{display:none}
+.tk-prop-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 14px}
+.tk-prop-lista .tk-card{cursor:default}
+.tk-botoes{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.tk-botoes .btn-secondary,.tk-botoes .btn-primary{padding:4px 10px;font-size:11.5px}
+.tk-resp{margin-top:6px;padding:7px 9px;border-radius:6px;background:#eaf4ec;color:var(--text);font-size:12px}
+.pz-feito{color:var(--text3)}
+@media(max-width:820px){.tk-prop-lista{grid-template-columns:minmax(0,1fr)}.tk-botoes .btn-secondary,.tk-botoes .btn-primary{padding:9px 12px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -750,6 +759,7 @@ body{-webkit-font-smoothing:antialiased}
         <button class="btn-primary btn-sm" onclick="openTarefaModal()">＋ Nova tarefa</button>
       </div>
       <div class="tk-pessoas" id="tkPessoas"></div>
+      <div class="tk-propostas" id="tkPropostas"></div>
       <div class="tk-board" id="tkBoard"></div>
     </div>
   </main>
@@ -880,6 +890,7 @@ body{-webkit-font-smoothing:antialiased}
             <option>Projeto de Licenciamento</option>
             <option>Projeto de Execução</option>
             <option>Submetido</option>
+            <option>Deferido</option>
             <option>Em Obra</option>
             <option>Licença de Utilização</option>
             <option>Resposta à Notificação</option>
@@ -1035,6 +1046,34 @@ body{-webkit-font-smoothing:antialiased}
   </div>
 </div>
 
+<!-- PRAZO CUMPRIDO (23/12/2026) -->
+<div class="modal-overlay" id="cumprirModal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <div class="modal-title">Prazo cumprido</div>
+      <button class="detail-close" style="position:static" onclick="closeCumprir()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="cpTexto" style="font-size:13px;margin-bottom:14px"></div>
+      <div class="form-grid" style="grid-template-columns:1fr 1fr">
+        <div class="form-field">
+          <label class="form-label">Cumprido em <span class="req">*</span></label>
+          <input type="date" class="form-input" id="cpData">
+        </div>
+        <div class="form-field">
+          <label class="form-label">Quem regista <span class="req">*</span></label>
+          <select class="form-input form-select" id="cpPor"></select>
+        </div>
+      </div>
+      <div id="cpNota" style="font-size:12px;color:var(--text3);margin-top:12px"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeCumprir()">Cancelar</button>
+      <button class="btn-primary" id="cpGuardar" onclick="guardarCumprido()">Marcar como cumprido</button>
+    </div>
+  </div>
+</div>
+
 <!-- TOAST -->
 <div class="toast" id="toast"></div>
 
@@ -1073,7 +1112,7 @@ function splitColabs(str) {
 }
 
 const FASES_VALID = ['Análise Urbanística','Desenho do Existente','Estudo Prévio',
-  'Projeto de Licenciamento','Projeto de Execução','Submetido','Em Obra',
+  'Projeto de Licenciamento','Projeto de Execução','Submetido','Deferido','Em Obra',
   'Licença de Utilização','Resposta à Notificação','Não Aplicável'];
 const STATUS_VALID = ['Ativo (Em curso)','Ativo (Coordenação)','Ativo (Em espera)','Ativo (Em obra)',
   'Pendente: Aguarda Cliente','Pendente: Aguarda Entidades',
@@ -1372,7 +1411,7 @@ function render() {
 
 // 23/12/2026: as 13 colunas passaram a 8, sem perder dados (cliente, local e ano por baixo do nome; coordenador primeiro na equipa)
 function rowHTML(p) {
-  const q = quandoTxt(daysUntil(p.prazo));
+  const pz = prazoApp(p), q = quandoTxt(daysUntil(pz));
   const na = v => !v || v === 'Não Aplicável' ? '<span style="color:var(--text3)">—</span>' : esc(v);
   const ed = (field, display, type, cls) =>
     `<div class="editable-cell ${cls}" onclick="startInlineEdit(event,'${p.num}','${field}','${type}')" title="Clica para editar"><span class="cell-val">${display}</span></div>`;
@@ -1384,7 +1423,7 @@ function rowHTML(p) {
       <div class="proj-name" title="${esc(p.nome||'')}">${esc(p.nome||'—')}</div>
       <div class="proj-sub">${[p.ano, p.cliente, p.local].filter(Boolean).map(esc).join(' · ')}</div>
     </td>
-    <td><div class="dd ${q[1]}">${p.prazo ? (q[0] ? `<b>${q[0]}</b><div class="c2s">${esc(formatDate(p.prazo))}</div>` : esc(p.prazo)) : ''}</div></td>
+    <td><div class="dd ${q[1]}">${pz ? (q[0] ? `<b>${q[0]}</b><div class="c2s">${esc(formatDate(pz))}</div>` : esc(pz)) : ''}</div></td>
     <td>${ed('fase', na(p.fase), 'fase', 'c2')}${ed('procUrb', na(p.procUrb), 'procUrb', 'c2s')}</td>
     <td>${ed('status', statusTag(p.status), 'status', '')}</td>
     <td><div class="avatars">${p.coord ? avatarHTML(getInitials(p.coord), p.coord) : ''}${equipa.slice(0,3).map(pessoaAvatar).join('')}${equipa.length > 3 ? `<span class="avatar avatar-default" title="${esc(equipa.slice(3).join(', '))}">+${equipa.length-3}</span>` : ''}</div></td>
@@ -1652,6 +1691,13 @@ function openDetail(num) {
 let prazosNas = [];         // [{num:'687', prazo, oque, base, confirmar}]
 let prazosNasInfo = {};
 const num3 = n => String(n).padStart(3, '0');
+let cumpridosPend = [];        // dados por cumpridos na App: [{id, num, data, oque, origem, em, por, estado}]
+let cumpridosApp = new Set();  // '687|23/04/2027': o prazo da folha Projetos nesta data já não conta
+// Prazo do projeto (folha Projetos), vazio se já foi dado por cumprido
+function prazoApp(p) {
+  const d = parseDate(p.prazo);
+  return d && cumpridosApp.has(num3(p.num) + '|' + isoToDmy(dmyToIso(p.prazo))) ? '' : p.prazo;
+}
 
 async function loadPrazosNas() {
   try {
@@ -1659,6 +1705,8 @@ async function loadPrazosNas() {
     prazosNas = (data.values || []).map(([num, prazo, oque, base, sit]) =>
       ({num: num3(num), prazo, oque, base, confirmar: sit !== 'em aberto'}));
     prazosNasInfo = data.info || {};
+    cumpridosPend = data.pendentes || [];
+    cumpridosApp = new Set(data.cumpridos || []);
   } catch(e) {
     console.log('Prazos da NAS não carregados: ' + e.message);
     return;
@@ -1669,7 +1717,64 @@ async function loadPrazosNas() {
   if(document.getElementById('prazosView').classList.contains('active')) renderPrazos(+sel.value);
   if(selectedProc) renderProjPrazosNas(selectedProc);
   if(document.getElementById('tarefasView').classList.contains('active')) renderTarefas();
+  render();
 }
+
+// ── Prazo cumprido (23/12/2026) ──
+// O dos prazos da NAS passa para as notas do projeto na sincronização seguinte (de hora a hora, dias úteis).
+let cpAtual = null;
+const cpPodeCumprir = num => /^\d{1,3}$/.test(String(num));
+function openCumprir(num, prazo, origem, i) {
+  const n = origem === 'NAS' ? prazosNas[i] : null;
+  const p = allProjects.find(x => num3(x.num) === num3(num));
+  cpAtual = {num: num3(num), data: isoToDmy(dmyToIso(prazo)), oque: n ? n.oque : '', origem};
+  document.getElementById('cpTexto').innerHTML = `<b>${esc(num)} ${esc(p ? p.nome : '')}</b><br>${esc(cpAtual.data)} · ${esc(n ? n.oque : 'Prazo do projeto (App)')}`;
+  document.getElementById('cpNota').textContent = origem === 'NAS'
+    ? 'Sai já da App. Nas notas do projeto fica marcado na próxima sincronização; até lá pode anular-se na ficha do projeto.'
+    : 'Deixa de contar como prazo. A comunicação do projeto fica igual.';
+  const hoje = dmyToIso(hojeDmy());
+  document.getElementById('cpData').value = hoje;
+  document.getElementById('cpData').max = hoje;
+  document.getElementById('cpPor').innerHTML = '<option value="">— escolher —</option>' + PESSOAS.map(x => `<option>${esc(x)}</option>`).join('');
+  document.getElementById('cpPor').value = tkPessoa !== 'Todos' ? tkPessoa : (localStorage.getItem('pa_tk_eu') || '');
+  document.getElementById('cumprirModal').classList.add('open');
+}
+function closeCumprir() { document.getElementById('cumprirModal').classList.remove('open'); cpAtual = null; }
+async function guardarCumprido() {
+  if(!cpAtual) return;
+  const em = document.getElementById('cpData').value, por = document.getElementById('cpPor').value;
+  if(!em || em > dmyToIso(hojeDmy())) { showToast('Indica a data em que foi cumprido (até hoje).', 'error'); return; }
+  if(!por) { showToast('Escolhe quem regista.', 'error'); return; }
+  localStorage.setItem('pa_tk_eu', por);
+  const btn = document.getElementById('cpGuardar');
+  btn.disabled = true; setSyncing(true);
+  try {
+    await apiCall('cumprirPrazo', {prazo: Object.assign({em: isoToDmy(em), por}, cpAtual)});
+    closeCumprir();
+    await loadPrazosNas();
+    setSyncing(false, 'ok');
+    showToast('Prazo cumprido ✓', 'success');
+  } catch(e) {
+    setSyncing(false, 'error');
+    showToast('Erro: ' + e.message, 'error');
+  } finally { btn.disabled = false; }
+}
+async function anularCumprido(id) {
+  setSyncing(true);
+  try {
+    await apiCall('anularCumprido', {id});
+    await loadPrazosNas();
+    setSyncing(false, 'ok');
+    showToast('Anulado: o prazo voltou a ficar em aberto.', 'success');
+  } catch(e) {
+    setSyncing(false, 'error');
+    showToast('Erro: ' + e.message, 'error');
+    loadPrazosNas();
+  }
+}
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && document.getElementById('cumprirModal').classList.contains('open')) { e.stopPropagation(); closeCumprir(); }
+}, true);
 
 // Prazos entre hoje e os próximos N dias: o de cada projeto (App) e os da NAS, sem repetir a mesma data
 function prazosProximos(dias) {
@@ -1680,8 +1785,9 @@ function prazosProximos(dias) {
   };
   allProjects.forEach(p => {
     porNum[num3(p.num)] = p;
-    if(daysUntil(p.prazo) !== null) vistos[num3(p.num) + '|' + dmyToIso(p.prazo)] = true;
-    junta(p, p.prazo, {});
+    const pz = prazoApp(p);
+    if(daysUntil(pz) !== null) vistos[num3(p.num) + '|' + dmyToIso(pz)] = true;
+    junta(p, pz, {});
   });
   prazosNas.forEach(n => {
     const p = porNum[n.num];
@@ -1695,14 +1801,24 @@ function renderProjPrazosNas(num) {
   const el = document.getElementById('dPrazosNas');
   if(!el) return;
   const linhas = prazosNas.filter(n => n.num === num3(num)).sort((a, b) => parseDate(a.prazo) - parseDate(b.prazo));
-  el.style.display = linhas.length ? '' : 'none';
-  el.innerHTML = '<div class="horas-titulo"><div class="detail-label">Prazos em aberto (notas do projeto na NAS)</div></div>' +
+  const feitos = cumpridosPend.filter(c => c.num === num3(num));
+  const proj = allProjects.find(x => num3(x.num) === num3(num));
+  const pz = proj ? prazoApp(proj) : '';
+  const soApp = dmyToIso(pz) && !linhas.some(n => dmyToIso(n.prazo) === dmyToIso(pz)) && cpPodeCumprir(num);
+  el.style.display = linhas.length || feitos.length || soApp ? '' : 'none';
+  el.innerHTML = '<div class="horas-titulo"><div class="detail-label">Prazos em aberto</div></div>' +
     '<table class="horas-tab" style="max-width:none">' + linhas.map(n => {
       const d = daysUntil(n.prazo);
       return `<tr><td class="h-nome ${prazoClass(n.prazo)}" title="${d < 0 ? 'passou há ' + -d + ' dias' : 'faltam ' + d + ' dias'}">${esc(n.prazo)}</td>
         <td>${esc(n.oque)}${n.confirmar ? ' <span style="color:var(--orange);font-weight:600">(a confirmar)</span>' : ''}</td>
-        <td class="h-per">${esc(n.base)}</td></tr>`;}).join('') + '</table>' +
-    `<div class="horas-nota">Atualizado nos dias úteis de manhã${prazosNasInfo.enviado ? ' (último envio: ' + esc(prazosNasInfo.enviado) + ')' : ''}. Para corrigir, usar as notas do projeto.</div>`;
+        <td class="h-per">${esc(n.base)}</td>
+        <td><button class="btn-secondary btn-sm" onclick="openCumprir('${n.num}','${esc(n.prazo)}','NAS',${prazosNas.indexOf(n)})">✓ Cumprido</button></td></tr>`;}).join('') +
+    (soApp ? `<tr><td class="h-nome ${prazoClass(pz)}">${esc(formatDate(pz))}</td><td>Prazo da última comunicação</td><td class="h-per">App</td>
+        <td><button class="btn-secondary btn-sm" onclick="openCumprir('${esc(num)}','${esc(pz)}','App')">✓ Cumprido</button></td></tr>` : '') +
+    feitos.map(c => `<tr class="pz-feito"><td class="h-nome">${esc(c.data)}</td>
+        <td><s>${esc(c.oque || 'Prazo da última comunicação')}</s><br>Cumprido a ${esc(c.em)} (${esc(pessoaCurta(c.por))})${c.estado === 'por passar' ? ', a passar para as notas' : ''}</td>
+        <td></td><td><button class="btn-secondary btn-sm" onclick="anularCumprido('${esc(c.id)}')">Anular</button></td></tr>`).join('') + '</table>' +
+    `<div class="horas-nota">Prazos das notas atualizados de hora a hora nos dias úteis${prazosNasInfo.enviado ? ' (último envio: ' + esc(prazosNasInfo.enviado) + ')' : ''}. Para corrigir, usar as notas do projeto.</div>`;
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -2401,7 +2517,7 @@ function startInlineEdit(e, num, field, type) {
   };
 
   if(type === 'fase') {
-    inputHTML = makeList(['Análise Urbanística','Desenho do Existente','Estudo Prévio','Projeto de Licenciamento','Projeto de Execução','Submetido','Em Obra','Licença de Utilização','Resposta à Notificação','Não Aplicável'], val);
+    inputHTML = makeList(['Análise Urbanística','Desenho do Existente','Estudo Prévio','Projeto de Licenciamento','Projeto de Execução','Submetido','Deferido','Em Obra','Licença de Utilização','Resposta à Notificação','Não Aplicável'], val);
   } else if(type === 'status') {
     inputHTML = makeList(['Ativo (Em curso)','Ativo (Coordenação)','Ativo (Em espera)','Ativo (Em obra)','Pendente: Aguarda Cliente','Pendente: Aguarda Entidades','Suspenso','Concluído','Não Aplicável'], val);
   } else if(type === 'prio') {
@@ -2539,6 +2655,8 @@ const TK_DIAS_PRAZOS_VENC = 90; // prazos de projeto vencidos há mais de 90 dia
 const TK_STATUS_INATIVOS = ['Concluído','Suspenso','Não Aplicável'];
 
 let tarefas = [];
+let propostas = [];            // pedidos do correio por aprovar (23/12/2026)
+const TK_NAO_TAREFA = ['Proposta', 'Recusada'];
 let tarefasCarregadas = false;
 let tarefasErro = false;   // 11/12/2026: distingue "a carregar" de "falhou" (as Tarefas abrem primeiro)
 let tkPessoa = localStorage.getItem('pa_tk_pessoa') || 'Todos';
@@ -2549,7 +2667,7 @@ function esc(s) {
 }
 function tkFromRow(r) {
   return {id:r[0], descricao:r[1], projeto:r[2], responsavel:r[3], dataLimite:r[4], prioridade:r[5]||'Normal',
-    estado:r[6]||'Por fazer', notas:r[7], pedidaPor:r[8], criadaEm:r[9], concluidaEm:r[10]};
+    estado:r[6]||'Por fazer', notas:r[7], pedidaPor:r[8], criadaEm:r[9], concluidaEm:r[10], email:r[11]||'', sugestao:r[12]||''};
 }
 function dmyToIso(s) { const d = parseDate(s); if(!d) return '';
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -2577,7 +2695,9 @@ function pessoaCurta(nome) {
 async function loadTarefas() {
   try {
     const data = await apiCall('getTarefas');
-    tarefas = (data.values || []).map(tkFromRow);
+    const todas = (data.values || []).map(tkFromRow);
+    tarefas = todas.filter(t => !TK_NAO_TAREFA.includes(t.estado));
+    propostas = todas.filter(t => t.estado === 'Proposta');
     tarefasCarregadas = true;
     tarefasErro = false;
   } catch(e) {
@@ -2602,19 +2722,19 @@ function tkFeitaRecente(t) {
 // Se a App e a NAS tiverem a mesma data fica só o da NAS, que diz o que há para fazer.
 // Os vencidos há mais de TK_DIAS_PRAZOS_VENC dias não entram.
 function tkPrazosDe(p) {
-  const lista = [], vistos = {}, isoApp = dmyToIso(p.prazo);
+  const lista = [], vistos = {}, isoApp = dmyToIso(prazoApp(p));
   const junta = x => {
     x.d = daysUntil(x.prazo);
     if(x.d !== null && x.d >= -TK_DIAS_PRAZOS_VENC) lista.push(x);
   };
   let appNaNas = false;
-  prazosNas.forEach(n => {
+  prazosNas.forEach((n, i) => {
     if(n.num !== num3(p.num)) return;
     const iso = dmyToIso(n.prazo);
     if(!iso || vistos[iso + '|' + n.oque]) return;
     vistos[iso + '|' + n.oque] = true;
     if(iso === isoApp) appNaNas = true;
-    junta({p, iso, prazo: n.prazo, oque: n.oque, base: n.base, confirmar: n.confirmar, nas: true, app: iso === isoApp});
+    junta({p, iso, prazo: n.prazo, oque: n.oque, base: n.base, confirmar: n.confirmar, nas: true, app: iso === isoApp, i});
   });
   if(isoApp && !appNaNas) junta({p, iso: isoApp, prazo: p.prazo, oque: '', app: true});
   lista.sort((a, b) => a.d - b.d);
@@ -2685,6 +2805,7 @@ function renderTarefas() {
     return;
   }
 
+  renderPropostas();
   const mostrarResp = tkPessoa === 'Todos';
   const cols = {vencidas:[], proximas:[], porFazer:[], feitas:[]};
   tarefas.filter(t => tkDaPessoa(t, tkPessoa)).forEach(t => {
@@ -2747,7 +2868,7 @@ function tkProjetosDaPessoa(pessoa, status) {
 function tkPrazoDoCartao(p) {
   const x = tkPrazosDe(p)[0];
   if(x) return x;
-  const d = daysUntil(p.prazo);
+  const d = daysUntil(prazoApp(p));
   return d === null ? null : {p, d, prazo: p.prazo, oque: '', app: true};
 }
 const TK_RELOGIO = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>';
@@ -2835,6 +2956,9 @@ function tkCard(t, mostrarResp) {
       ${tkLinha1(esc(t.descricao), feita ? null : daysUntil(t.dataLimite), t.dataLimite)}
       ${tkLinha2(`${tkProjHTML(t.projeto)}<div class="tk-sub">${sub}</div>`, mostrarResp ? [t.responsavel] : [])}
       ${t.notas?`<div class="tk-notas">${esc(t.notas)}</div>`:''}
+      ${!feita && /^Respondido/.test(t.sugestao) ? `<div class="tk-resp" onclick="event.stopPropagation()">${esc(t.sugestao)}. Está feita?
+        <div class="tk-botoes" style="margin-top:6px"><button class="btn-secondary btn-sm" onclick="toggleTarefaFeita('${esc(t.id)}')">Sim, feita</button>
+        <button class="btn-secondary btn-sm" onclick="tkManterAberta('${esc(t.id)}')">Ainda não</button></div></div>` : ''}
       ${tkPrazosDaTarefa(t).map(x => `<div class="tk-prazo-tarefa">${x.oque ? 'Prazo: ' + esc(x.oque) : 'Também é o prazo do projeto'}${tkConfirmarHTML(x)}</div>`).join('')}
       ${aberta ? `<div class="tk-mais" onclick="event.stopPropagation()">
         <div><b>Responsável:</b> ${esc(t.responsavel)}</div>
@@ -2845,6 +2969,7 @@ function tkCard(t, mostrarResp) {
           <button class="btn-secondary btn-sm" onclick="openTarefaModal('${esc(t.id)}')">✎ Editar</button>
           <button class="btn-secondary btn-sm" onclick="toggleTarefaFeita('${esc(t.id)}')">${feita?'↺ Voltar a abrir':'✓ Marcar como feita'}</button>
           ${t.projeto?`<button class="btn-secondary btn-sm" onclick="openDetail('${esc(t.projeto)}')">Abrir ficha</button>`:''}
+          ${tkEmailLink(t, 'Ver email')}
         </div>
       </div>` : ''}
     </div></div>`;
@@ -2867,11 +2992,58 @@ function tkPrazoCard(x, mostrarResp) {   // x vem de tkPrazosDe
         <div><b>Fase:</b> ${esc(p.fase||'—')} · <b>Status:</b> ${esc(p.status||'—')}</div>
         <div><b>Coordenador:</b> ${esc(p.coord||'—')}${p.colaboradores?' · <b>Colaboradores:</b> '+esc(p.colaboradores):''}</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px">
+          ${cpPodeCumprir(p.num) ? `<button class="btn-secondary btn-sm" onclick="openCumprir('${esc(p.num)}','${esc(x.prazo)}','${x.nas?'NAS':'App'}',${x.nas?x.i:-1})">✓ Cumprido</button>` : ''}
           <button class="btn-secondary btn-sm" onclick="openDetail('${esc(p.num)}')">Abrir ficha</button>
           <button class="btn-secondary btn-sm" onclick="openTarefaModal(null, '${esc(p.num)}')">＋ Tarefa</button>
         </div>
       </div>` : ''}
     </div></div>`;
+}
+
+// ── Pedidos do correio por aprovar (23/12/2026) ──
+// A Triagem do correio propõe; só passam a tarefas quando alguém carrega em Aceitar (ou edita e guarda).
+function tkEmailLink(t, texto) {
+  const id = String(t.email || '').split(':')[0];
+  return /^[0-9a-f]{12,20}$/.test(id)
+    ? `<a class="btn-secondary btn-sm" style="text-decoration:none" target="_blank" rel="noopener" href="https://mail.google.com/mail/#all/${id}" onclick="event.stopPropagation()">${texto}</a>` : '';
+}
+function tkPropostaCard(t) {
+  return `<div class="tk-card"><div class="tk-body">
+    ${tkLinha1(esc(t.descricao), daysUntil(t.dataLimite), t.dataLimite)}
+    ${tkLinha2(`${tkProjHTML(t.projeto)}<div class="tk-sub">${t.prioridade === 'Urgente' ? '<span class="tk-pr">Urgente</span> · ' : ''}${esc(t.notas)}</div>`, [t.responsavel])}
+    <div class="tk-botoes">
+      <button class="btn-primary btn-sm" onclick="tkDecidir('${esc(t.id)}', 'Por fazer')">Aceitar</button>
+      <button class="btn-secondary btn-sm" onclick="openTarefaModal('${esc(t.id)}')">Editar</button>
+      <button class="btn-secondary btn-sm" onclick="tkDecidir('${esc(t.id)}', 'Recusada')">Recusar</button>
+      ${tkEmailLink(t, 'Ver email')}
+    </div></div></div>`;
+}
+function renderPropostas() {
+  const lista = propostas.filter(t => tkDaPessoa(t, tkPessoa));
+  document.getElementById('tkPropostas').innerHTML = !lista.length ? '' : `<div class="tk-sec">
+    <div class="tk-col-title">Pedidos por email à espera de aprovação<span class="tk-cnt">${lista.length}</span></div>
+    <div class="tk-prop-lista">${lista.map(tkPropostaCard).join('')}</div></div>`;
+}
+async function tkDecidir(id, estado) {
+  const t = propostas.find(x => x.id === id);
+  if(!t) return;
+  setSyncing(true);
+  try {
+    const r = await apiCall('saveTarefa', {tarefa: Object.assign({}, t, {estado})});
+    tkAtualizarLocal(r.tarefa);
+    setSyncing(false, 'ok');
+    showToast(estado === 'Recusada' ? 'Pedido recusado.' : `Tarefa criada para ${pessoaCurta(t.responsavel)}.`, 'success');
+  } catch(e) {
+    setSyncing(false, 'error');
+    showToast('Erro: ' + e.message, 'error');
+  }
+}
+// "Respondido a …": o gabinete já respondeu na conversa; falta alguém dizer se a tarefa acabou
+async function tkManterAberta(id) {
+  const t = tarefas.find(x => x.id === id);
+  if(!t) return;
+  try { tkAtualizarLocal((await apiCall('saveTarefa', {tarefa: Object.assign({}, t, {manter: true})})).tarefa); }
+  catch(e) { showToast('Erro: ' + e.message, 'error'); }
 }
 
 // Tarefas na ficha do projeto
@@ -2925,10 +3097,10 @@ function tkTipoMudou() {
 function openTarefaModal(id, projNum) {
   if(!tarefasCarregadas) { showToast('As tarefas ainda não foram carregadas.', 'error'); loadTarefas(); return; }
   tkPreencherSelects();
-  const t = id ? tarefas.find(x => x.id === id) : null;
+  const t = id ? tarefas.concat(propostas).find(x => x.id === id) : null;
   tkEditId = t ? t.id : null;
   tkTipoAnterior = '';
-  document.getElementById('tkModalTitle').textContent = t ? 'Editar tarefa' : 'Nova tarefa';
+  document.getElementById('tkModalTitle').textContent = t ? (t.estado === 'Proposta' ? 'Editar e aceitar o pedido' : 'Editar tarefa') : 'Nova tarefa';
   document.getElementById('tkTipo').value = '';
   document.getElementById('tkDescricao').value = t ? t.descricao : '';
   document.getElementById('tkProjeto').value = t ? (t.projeto ? tkProjLabel(t.projeto) : '') : (projNum ? tkProjLabel(projNum) : '');
@@ -2938,13 +3110,13 @@ function openTarefaModal(id, projNum) {
     document.getElementById('tkResponsavel').insertAdjacentHTML('beforeend', `<option>${esc(t.responsavel)}</option>`), document.getElementById('tkResponsavel').value = t.responsavel;
   document.getElementById('tkData').value = t ? dmyToIso(t.dataLimite) : '';
   document.getElementById('tkPrioridade').value = t ? t.prioridade : 'Normal';
-  document.getElementById('tkEstado').value = t ? t.estado : 'Por fazer';
+  document.getElementById('tkEstado').value = t && !TK_NAO_TAREFA.includes(t.estado) ? t.estado : 'Por fazer';
   document.getElementById('tkPedidaPor').value = t ? (t.pedidaPor || '') : (localStorage.getItem('pa_tk_eu') || '');
   document.getElementById('tkPedidaPor').disabled = !!t;
   document.getElementById('tkNotas').value = t ? (t.notas || '') : '';
   document.getElementById('tkCriadaWrap').style.display = t ? '' : 'none';
   document.getElementById('tkCriada').textContent = t ? `${t.criadaEm || '—'}${t.concluidaEm ? ' · feita a ' + t.concluidaEm : ''}` : '';
-  document.getElementById('tkApagarBtn').style.display = t ? '' : 'none';
+  document.getElementById('tkApagarBtn').style.display = t && t.estado !== 'Proposta' ? '' : 'none';   // as propostas recusam-se
   document.getElementById('tarefaModal').classList.add('open');
   setTimeout(() => document.getElementById(t ? 'tkDescricao' : 'tkTipo').focus(), 50);
 }
@@ -2955,8 +3127,10 @@ function closeTarefaModal() {
 
 function tkAtualizarLocal(row) {
   const nova = tkFromRow(row);
+  propostas = propostas.filter(x => x.id !== nova.id);
   const i = tarefas.findIndex(x => x.id === nova.id);
-  if(i >= 0) tarefas[i] = nova; else tarefas.push(nova);
+  if(nova.estado === 'Recusada') { if(i >= 0) tarefas.splice(i, 1); }
+  else if(i >= 0) tarefas[i] = nova; else tarefas.push(nova);
   tkDepoisDeMudar();
 }
 function tkDepoisDeMudar() {
@@ -2972,7 +3146,7 @@ async function guardarTarefa() {
   if(!descricao) { showToast('Falta a descrição da tarefa.', 'error'); return; }
   if(!responsavel) { showToast('Escolhe o responsável.', 'error'); return; }
   if(proj.erro) { showToast('Projeto não encontrado: escolhe-o da lista ou deixa em branco.', 'error'); return; }
-  const antiga = tkEditId ? tarefas.find(x => x.id === tkEditId) : null;
+  const antiga = tkEditId ? tarefas.concat(propostas).find(x => x.id === tkEditId) : null;
   const tarefa = {
     id: tkEditId || '', descricao, projeto: proj.num, responsavel,
     dataLimite: isoToDmy(document.getElementById('tkData').value),
