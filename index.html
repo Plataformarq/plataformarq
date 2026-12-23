@@ -1869,9 +1869,14 @@ async function saveProject() {
     if(editMode) {
       const rowIdx = sheetRowMap[String(num)];
       if(rowIdx) {
-        await sheetsUpdate(`${SHEET_NAME}!A${rowIdx}:R${rowIdx}`, rowData);
+        // Só as colunas A a M: N a R (última comunicação e prazo) não estão neste formulário e não se podem apagar
+        await sheetsUpdate(`${SHEET_NAME}!A${rowIdx}:M${rowIdx}`, [rowData[0].slice(0, 13)]);
         const idx = allProjects.findIndex(p=>p.num===num);
-        if(idx >= 0) { const old = allProjects[idx]; allProjects[idx] = {...old, ...proj, rowIdx: old.rowIdx}; }
+        if(idx >= 0) {
+          const old = allProjects[idx];
+          allProjects[idx] = {...old, ...proj, rowIdx: old.rowIdx,
+            dataComm: old.dataComm, comunicante: old.comunicante, destinatario: old.destinatario, info: old.info, prazo: old.prazo};
+        }
       }
       showToast('Projeto atualizado!','success');
     } else {
