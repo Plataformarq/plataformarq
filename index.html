@@ -677,6 +677,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Roboto
     <div class="detail-section">
       <div class="detail-section-title">Informação do Projeto</div>
       <div class="detail-grid" id="dFields"></div>
+      <div class="horas-wrap" id="dPrazosNas" style="display:none"></div>
       <div class="horas-wrap" id="dHoras"></div>
     </div>
     <div class="detail-section">
@@ -1175,6 +1176,7 @@ async function loadData() {
     updateKPIs();
     updateAlertBadge();
     loadTarefas();
+    loadPrazosNas();
     setSyncing(false,'ok');
   } catch(e) {
     console.error(e);
@@ -1549,6 +1551,7 @@ function openDetail(num) {
 
   renderCommHistory(num);
   renderProjTarefas(p.num);
+  renderProjPrazosNas(p.num);
   renderProjHoras(p.num);
   if(horasEstado === '') loadHoras();
   document.getElementById('detailPanel').classList.add('open');
@@ -1557,6 +1560,65 @@ function openDetail(num) {
   // Show converter button only for provisional projects
   const isProv = String(p.num).startsWith('P_');
   document.getElementById('btnConverter').style.display = isProv ? 'inline-flex' : 'none';
+}
+
+// ═══════════════════════════════════════════════════════════
+// PRAZOS DA NAS (23/12/2026) — separador "Prazos" da folha, enviado nos dias úteis às 7h30 pela
+// tarefa "Sincronizar App e NAS" a partir das notas dos projetos. Só para ver: corrigem-se nas notas (/prazos).
+// ═══════════════════════════════════════════════════════════
+let prazosNas = [];         // [{num:'687', prazo, oque, base, confirmar}]
+let prazosNasInfo = {};
+const num3 = n => String(n).padStart(3, '0');
+
+async function loadPrazosNas() {
+  try {
+    const data = await apiCall('getPrazosNas');
+    prazosNas = (data.values || []).map(([num, prazo, oque, base, sit]) =>
+      ({num: num3(num), prazo, oque, base, confirmar: sit !== 'em aberto'}));
+    prazosNasInfo = data.info || {};
+  } catch(e) {
+    console.log('Prazos da NAS não carregados: ' + e.message);
+    return;
+  }
+  updateKPIs();
+  updateAlertBadge();
+  const sel = document.querySelector('#prazosView select');
+  if(document.getElementById('prazosView').classList.contains('active')) renderPrazos(+sel.value);
+  if(selectedProc) renderProjPrazosNas(selectedProc);
+}
+
+// Prazos entre hoje e os próximos N dias: o de cada projeto (App) e os da NAS, sem repetir a mesma data
+function prazosProximos(dias) {
+  const lista = [], porNum = {}, vistos = {};
+  const junta = (p, prazo, extra) => {
+    const d = daysUntil(prazo);
+    if(d !== null && d >= 0 && d <= dias) lista.push(Object.assign({p, prazo, d}, extra));
+  };
+  allProjects.forEach(p => {
+    porNum[num3(p.num)] = p;
+    if(daysUntil(p.prazo) !== null) vistos[num3(p.num) + '|' + dmyToIso(p.prazo)] = true;
+    junta(p, p.prazo, {});
+  });
+  prazosNas.forEach(n => {
+    const p = porNum[n.num];
+    if(!p || /^(Conclu|Complet|Suspens|Não Aplic)/i.test(p.status || '') || vistos[n.num + '|' + dmyToIso(n.prazo)]) return;
+    junta(p, n.prazo, {oque: n.oque, confirmar: n.confirmar});
+  });
+  return lista.sort((a, b) => a.d - b.d);
+}
+
+function renderProjPrazosNas(num) {
+  const el = document.getElementById('dPrazosNas');
+  if(!el) return;
+  const linhas = prazosNas.filter(n => n.num === num3(num)).sort((a, b) => parseDate(a.prazo) - parseDate(b.prazo));
+  el.style.display = linhas.length ? '' : 'none';
+  el.innerHTML = '<div class="horas-titulo"><div class="detail-label">Prazos em aberto (notas do projeto na NAS)</div></div>' +
+    '<table class="horas-tab" style="max-width:none">' + linhas.map(n => {
+      const d = daysUntil(n.prazo);
+      return `<tr><td class="h-nome ${prazoClass(n.prazo)}" title="${d < 0 ? 'passou há ' + -d + ' dias' : 'faltam ' + d + ' dias'}">${esc(n.prazo)}</td>
+        <td>${esc(n.oque)}${n.confirmar ? ' <span style="color:var(--orange);font-weight:600">(a confirmar)</span>' : ''}</td>
+        <td class="h-per">${esc(n.base)}</td></tr>`;}).join('') + '</table>' +
+    `<div class="horas-nota">Atualizado nos dias úteis de manhã${prazosNasInfo.enviado ? ' (último envio: ' + esc(prazosNasInfo.enviado) + ')' : ''}. Para corrigir, usar as notas do projeto.</div>`;
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -1934,7 +1996,7 @@ function closeAc(id) { document.getElementById(id)?.classList.remove('open'); }
 // ═══════════════════════════════════════════════════════════
 function updateKPIs() {
   document.getElementById('kpiTotal').textContent = allProjects.length;
-  document.getElementById('kpiUrgent').textContent = allProjects.filter(p=>{const d=daysUntil(p.prazo);return d!==null&&d>=0&&d<=7}).length;
+  document.getElementById('kpiUrgent').textContent = prazosProximos(7).length;
   document.getElementById('kpiAtivos').textContent = allProjects.filter(p=>p.status?.startsWith('Ativo')).length;
   document.getElementById('kpiDone').textContent = allProjects.filter(p=>p.status==='Concluído').length;
 
@@ -1952,12 +2014,10 @@ function updateKPIs() {
       <div class="bar-count">${c}</div>
     </div>`).join('');
 
-  const upcoming = allProjects.filter(p=>{const d=daysUntil(p.prazo);return d!==null&&d>=0&&d<=30})
-    .sort((a,b)=>daysUntil(a.prazo)-daysUntil(b.prazo)).slice(0,5);
+  const upcoming = prazosProximos(30).slice(0,5);
   document.getElementById('dashPrazos').innerHTML = upcoming.length===0
     ? '<div style="color:var(--text3);font-size:12px;padding:8px 0">Sem prazos nos próximos 30 dias.</div>'
-    : upcoming.map(p=>{
-        const d=daysUntil(p.prazo);
+    : upcoming.map(({p,d})=>{
         const col=d<=7?'var(--red)':d<=14?'var(--orange)':'#b8a020';
         return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="openDetail(${p.num})">
           <div style="width:8px;height:8px;border-radius:50%;background:${col};flex-shrink:0"></div>
@@ -1971,20 +2031,18 @@ function updateKPIs() {
 // PRAZOS
 // ═══════════════════════════════════════════════════════════
 function updateAlertBadge() {
-  const n = allProjects.filter(p=>{const d=daysUntil(p.prazo);return d!==null&&d>=0&&d<=7}).length;
+  const n = prazosProximos(7).length;
   const badge = document.getElementById('alertBadge');
   badge.textContent = n;
   badge.style.display = n>0 ? 'flex' : 'none';
-  document.getElementById('countPrazos').textContent = allProjects.filter(p=>{const d=daysUntil(p.prazo);return d!==null&&d>=0&&d<=30}).length;
+  document.getElementById('countPrazos').textContent = prazosProximos(30).length;
 }
 
 function renderPrazos(days) {
-  const items = allProjects.filter(p=>{const d=daysUntil(p.prazo);return d!==null&&d>=0&&d<=days})
-    .sort((a,b)=>daysUntil(a.prazo)-daysUntil(b.prazo));
+  const items = prazosProximos(days);
   document.getElementById('prazosGrid').innerHTML = items.length===0
     ? `<div class="empty-state"><div class="empty-state-icon">✓</div><div class="empty-state-text">Sem prazos nos próximos ${days} dias.</div></div>`
-    : items.map(p=>{
-        const d=daysUntil(p.prazo);
+    : items.map(({p,d,prazo,oque,confirmar})=>{
         const cls=d<=7?'red':d<=14?'orange':'yellow';
         const label=d===0?'HOJE':d<=7?'URGENTE':d<=14?'ATENÇÃO':'PRÓXIMO';
         return `<div class="prazo-card ${cls}" onclick="openDetail(${p.num});setNav('projetos')">
@@ -1996,9 +2054,10 @@ function renderPrazos(days) {
             <div style="font-weight:600;font-size:14px;color:var(--text)">${p.nome}</div>
             <div style="font-size:12px;color:var(--text3);margin-top:4px">${p.cliente||'—'} · ${p.entidade||'—'}</div>
             <div style="font-size:12px;color:var(--text2);margin-top:2px">${p.coord||'—'}</div>
+            ${oque ? `<div style="font-size:12.5px;color:var(--text);margin-top:6px">${esc(oque)}${confirmar ? ' <span style="color:var(--orange);font-weight:600">(a confirmar)</span>' : ''}</div>` : ''}
           </div>
           <div style="text-align:right">
-            <div style="font-family:'Roboto Condensed',sans-serif;font-weight:700;font-size:15px;color:var(--text)">${formatDate(p.prazo)}</div>
+            <div style="font-family:'Roboto Condensed',sans-serif;font-weight:700;font-size:15px;color:var(--text)">${formatDate(prazo)}</div>
             <div style="font-size:12px;color:var(--text3);margin-top:3px">${d===0?'vence hoje':d+' dias restantes'}</div>
           </div>
         </div>`;}).join('');
